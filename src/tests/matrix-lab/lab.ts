@@ -385,8 +385,8 @@ export interface LabOptions {
   cols: boolean
   /**
    * levels: the changes follow the level plan (`LEVEL_PLAN`, by the puzzle's number in the visit);
-   * random2: 2 rules on 2 random parts (at least one on the figure), each at a random level the part allows, so every
-   * rule comes with many partners (for difficulty data); twoHard: one figure rule and one dot rule, neither easy;
+   * random2: 2 random rules (on different parts, at least one on the figure), every rule about equally often, so
+   * every rule comes with many partners (for difficulty data); twoHard: one figure rule and one dot rule, neither easy;
    * mixed: the older loose mix.
    */
   mode: 'levels' | 'random2' | 'twoHard' | 'mixed'
@@ -507,13 +507,75 @@ function wrongValues(rule: LabRule | undefined, part: Part, cells: LabCell[], n:
     .sort((m, o) => m.k - o.k).slice(0, n).map((m) => m.w)
 }
 
+/** Every rule the switches allow (ids from `LEVELS`). */
+function ruleIds(opts: LabOptions) {
+  return Object.keys(LEVELS).filter((id) => {
+    const [part, k] = id.split(':') as [Part, string]
+    if (part === 'dots') return opts.dots !== 'off'
+    if (part === 'stripe') return opts.stripes
+    if (part === 'count' && ['double', 'grid', 'plus'].includes(k)) return (opts.numbers as string[]).includes(k)
+    return true
+  })
+}
+const partOf = (id: string) => id.split(':')[0] as Part
+const ON_ALL = ['dots', 'stripe'] as Part[]
+/** The figures two rules can share: different parts, at least one on the figure itself. */
+function kindsFor(a: string, b: string, kinds: Kind[]) {
+  const [p, q] = [partOf(a), partOf(b)]
+  if (p === q || (ON_ALL.includes(p) && ON_ALL.includes(q))) return []
+  return kinds.filter((k) => [p, q].every((x) => ON_ALL.includes(x) || KIND_PARTS[k].includes(x)))
+}
+/**
+ * "2 random rules": pairs drawn with weights so that every rule comes up about equally often, whatever figure it
+ * belongs to (picking 2 parts of a random figure gave dots and stripes in half the puzzles, and some rules never).
+ * Weights by iterative scaling: a pair's chance ∝ weight × weight; each step scales a weight toward an even share.
+ * Fully even is impossible (number, order, nest, set and 2 × 2 rules can only pair with shape, fill, dot and stripe
+ * rules, which are fewer), and scaling on would run off to extremes; 20 steps give every rule 0.86–1.19 × the average.
+ */
+function pairWeights(ids: string[], kinds: Kind[]) {
+  const ok = ids.map((a) => ids.map((b) => (kindsFor(a, b, kinds).length ? 1 : 0)))
+  const w = ids.map(() => 1)
+  for (let it = 0; it < 20; it++) {
+    const m = ids.map((_, i) => w[i] * ok[i].reduce((sum: number, c, j) => sum + c * w[j], 0))
+    const mean = m.reduce((x, y) => x + y, 0) / m.length
+    m.forEach((mi, i) => { if (mi > 0) w[i] *= Math.sqrt(mean / mi) })
+  }
+  return w
+}
+const weightCache = new Map<string, { ids: string[]; w: number[] }>()
+function pickPair(opts: LabOptions, kinds: Kind[], rand: Rand) {
+  const ck = key([ruleIds(opts), kinds])
+  let c = weightCache.get(ck)
+  if (!c) { const ids = ruleIds(opts); c = { ids, w: pairWeights(ids, kinds) }; weightCache.set(ck, c) }
+  const { ids, w } = c
+  const total = w.reduce((x, y) => x + y, 0)
+  const draw = () => { let r = rand() * total; for (let i = 0; i < ids.length; i++) { r -= w[i]; if (r <= 0) return ids[i] } return ids[ids.length - 1] }
+  for (;;) {
+    const a = draw(), b = draw()
+    const ks = kindsFor(a, b, kinds)
+    if (ks.length) return { ids: [a, b], kind: pick(ks, rand) }
+  }
+}
+/** A rule with exactly this id. */
+function ruleById(id: string, opts: LabOptions, rand: Rand) {
+  for (let n = 0; n < 400; n++) {
+    const r = ruleFor(partOf(id), opts, rand() < 0.5, rand)
+    if (r?.id === id) return r
+  }
+  return undefined
+}
+
 /** `round`: the puzzle's number in the visit (sets the level in "levels" mode). */
 export function makeLabPuzzle(opts: LabOptions, rand: Rand = Math.random, round = 1): LabPuzzle {
   const kinds = opts.kinds.length ? opts.kinds : KINDS
   const twoHard = opts.mode === 'twoHard'
   const level = opts.fixedLevel ?? levelOfRound(round)
+  // "2 random rules": a pair keeps its rules through redraws of the grid, so pairs that are hard to build aren't
+  // dropped (that would make their rules rarer); only a pair that keeps failing is drawn again.
+  let pair = opts.mode === 'random2' ? pickPair(opts, kinds, rand) : undefined
   for (let tries = 0; ; tries++) {
-    const kind = pick(kinds, rand)
+    if (pair && tries > 0 && tries % 60 === 0) pair = pickPair(opts, kinds, rand)
+    const kind = pair ? pair.kind : pick(kinds, rand)
     const rules: LabRule[] = []
     const add = (r: LabRule | undefined) => { if (r) rules.push(r) }
     // A level the switches can't make (e.g. only the 2 × 2 grid, dots and stripes off, level 1) falls back to the loose mix.
@@ -524,10 +586,7 @@ export function makeLabPuzzle(opts: LabOptions, rand: Rand = Math.random, round 
       parts.forEach((p, i) => add(ruleAt(p, need[i], opts, rand)))
       if (rules.length < need.length) continue
     } else if (opts.mode === 'random2') {
-      const pool = shuffle([...KIND_PARTS[kind], ...(opts.dots !== 'off' ? ['dots'] : []), ...(opts.stripes ? ['stripe'] : [])] as Part[], rand)
-      const two = pool.slice(0, 2)
-      if (two.length < 2 || !two.some((p) => KIND_PARTS[kind].includes(p))) continue
-      for (const p of two) add(ruleAt(p, pick(PART_LEVELS[p], rand), opts, rand))
+      for (const id of pair!.ids) add(ruleById(id, opts, rand))
       if (rules.length < 2) continue
     } else if (twoHard) {
       add(ruleFor(kind === 'copies' ? 'count' : kind, opts, true, rand))

@@ -195,6 +195,17 @@ describe('matrix lab: puzzles', () => {
     expect([...levels].sort()).toEqual(['easy', 'hard', 'medium'])
   })
 
+  it('data lab: every rule comes up about equally often', () => {
+    const seen: Record<string, number> = {}
+    const N = 2000
+    for (let n = 0; n < N; n++) for (const r of makeLabPuzzle(DATA_OPTIONS).rules) seen[r.id] = (seen[r.id] ?? 0) + 1
+    const avg = (2 * N) / Object.keys(LEVELS).length
+    for (const id of Object.keys(LEVELS)) {
+      expect(seen[id] ?? 0, id).toBeGreaterThan(0.55 * avg)
+      expect(seen[id] ?? 0, id).toBeLessThan(1.5 * avg)
+    }
+  })
+
   it('data lab setup: 2 random rules over all figures', () => {
     const kinds = new Set<string>()
     for (let n = 0; n < 400; n++) {
