@@ -712,7 +712,7 @@ export const PROTOTYPES: TestDefinition[] = [
     skill: 'reasoning with several rules at once',
     howTo: [
       'You see a 3 × 3 grid of figures with the last cell missing.',
-      'Rules run along the rows or down the columns: shapes change, move or combine, numbers count up, colours change, dots move round the edge, stripes turn.',
+      'Rules run along the rows or down the columns: shapes change, move or combine, numbers step, double or add up, colours change, dots move round the edge, stripes turn.',
       'Click the cell that completes the grid.',
       'You have 5 minutes: solve as many as you can. The rules get harder as you progress.',
       'A wrong answer takes time off the clock and gives you a new puzzle: 15 s minus the time you already spent on it, but at least 5 s.',
