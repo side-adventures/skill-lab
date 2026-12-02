@@ -88,7 +88,7 @@ function Cell({ p, c, className = '' }: { p: LabPuzzle; c: LabCell; className?: 
 // ---- settings and log (kept in this browser) -------------------------------------------------------------------------
 
 /** One answer. Older rows have only ids, kind, ms and right. */
-interface LogRow {
+export interface LogRow {
   ids: string[]
   kind: string
   ms: number
@@ -220,11 +220,13 @@ export default function MatrixLabTest(props: TestComponentProps) {
  * The lab page. `fixed`: one setup, no settings panel (the Matrix Data Lab); `store`: where its log lives;
  * `tag`: written into every log row, so downloads say which lab and setup they came from.
  */
-export function MatrixLab({ onFinish, fixed, store, name, tag, about }: TestComponentProps & {
+export function MatrixLab({ onFinish, fixed, store, name, tag, about, boost }: TestComponentProps & {
   fixed?: LabOptions; store: string; name: string; tag?: string; about?: ReactNode
+  /** Extra weight per rule id from the log so far (the Data Lab: rules short of data come up more). */
+  boost?: (log: LogRow[]) => Record<string, number>
 }) {
   const [{ opts, log }, setData] = useState(() => load(store, fixed))
-  const [puzzle, setPuzzle] = useState(() => makeLabPuzzle(opts))
+  const [puzzle, setPuzzle] = useState(() => makeLabPuzzle(opts, Math.random, 1, boost?.(log)))
   const [picked, setPicked] = useState<number | null>(null)
   const [showLog, setShowLog] = useState(false)
   const [session, setSession] = useState({ tried: 0, right: 0 })
@@ -256,7 +258,7 @@ export function MatrixLab({ onFinish, fixed, store, name, tag, about }: TestComp
   const next = () => {
     setPicked(null)
     setUncounted(false)
-    setPuzzle(makeLabPuzzle(opts, Math.random, session.tried + 1))
+    setPuzzle(makeLabPuzzle(opts, Math.random, session.tried + 1, boost?.(log)))
   }
   const dontCount = () => {
     if (picked === null || uncounted) return
