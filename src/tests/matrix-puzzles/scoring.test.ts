@@ -53,9 +53,11 @@ describe('matrix puzzles: levels', () => {
 })
 
 describe('matrix puzzles: penalty', () => {
-  it('a wrong answer costs 15 s minus the time spent, at least 5 s', () => {
+  it('a wrong answer costs 15 s (+5 s per earlier wrong answer) minus the time spent, at least 5 s', () => {
     expect(penaltyMs(0)).toBe(PENALTY_MS)
     expect(penaltyMs(6000)).toBe(9000)
     expect(penaltyMs(60000)).toBe(MIN_PENALTY_MS)
+    expect(penaltyMs(4000, 2)).toBe(21000)
+    expect(penaltyMs(60000, 5)).toBe(MIN_PENALTY_MS)
   })
 })

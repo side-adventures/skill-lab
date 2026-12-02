@@ -345,8 +345,8 @@ function baseRule(part: Part, opts: LabOptions, hard: boolean, rand: Rand): LabR
         // A chain: each shape shows twice in a line, once outside and once inside.
         // Forward: each cell's inner shape is the next cell's outer one; backward: its outer shape is the next one's inner.
         const fwd = rand() < 0.5
-        const t0 = three3(all)
-        const rowsT = rand() < 0.5 ? [0, 1, 2].map(() => three3(all)) : [t0, [t0[1], t0[2], t0[0]], [t0[2], t0[0], t0[1]]]
+        // Each line its own 3 shapes (turned copies of one line read like 3 figures, each once per line).
+        const rowsT = [0, 1, 2].map(() => three3(all))
         const g = lines((r) => { const t = rowsT[r]; const cells = [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]; return fwd ? cells : cells.map(([o, i]) => [i, o]) })
         return {
           part, id: fwd ? 'nest:chain' : 'nest:chain-back', dir, hard: true, level: 'hard', grid: orient(g, dir),
@@ -490,6 +490,24 @@ const randomValue = (part: Part, rand: Rand): Val => {
 
 /** Wrong values for a part: misreadings of its rule, then small changes; ones seen in the grid as often as the answer first. */
 function wrongValues(rule: LabRule | undefined, part: Part, cells: LabCell[], n: number, rand: Rand): Val[] | undefined {
+  const ranked = rankedWrong(rule, part, cells, rand)
+  if (!ranked) return undefined
+  // Shape order, 4 ways: a square of two separate changes (I-RAVEN): the answer, a misreading, and both with the same
+  // shape swapped in. Each option is then as far from the others as any other, so "the option most like the others"
+  // finds nothing (it found the answer 85 % of the time when all 3 wrong orders were edits of it; 2026-12-03 review).
+  if (part === 'order' && n === 3) {
+    const a = cells[8].order as number[]
+    // The swapped-in shape goes where answer and misreading agree, so the two pairs differ the same way.
+    for (const m of ranked as number[][]) for (const pos of shuffle([0, 1, 2], rand).filter((i) => a[i] === m[i]))
+      for (const x of shuffle(SHAPE_IDS.filter((y) => !a.includes(y) && !m.includes(y)), rand)) {
+        const sa = a.map((v, i) => (i === pos ? x : v)), sm = m.map((v, i) => (i === pos ? x : v))
+        if (new Set([a, m, sa, sm].map(key)).size === 4) return [m, sa, sm]
+      }
+  }
+  return ranked.length >= n ? ranked.slice(0, n) : undefined
+}
+/** All wrong values for a part, the likeliest misreadings first. */
+function rankedWrong(rule: LabRule | undefined, part: Part, cells: LabCell[], rand: Rand): Val[] | undefined {
   const t = PARTS[part]
   const a = cells[8][part]!
   const v = (i: number) => cells[i][part]!
@@ -505,10 +523,10 @@ function wrongValues(rule: LabRule | undefined, part: Part, cells: LabCell[], n:
   const out = new Map<string, Val>()
   for (const w of cands) if (t.valid(w) && !eq(w, a) && !out.has(key(w))) out.set(key(w), w)
   const ok = [...out.values()]
-  if (ok.length < n) return undefined
+  if (!ok.length) return undefined
   const sa = seen(a)
   return ok.map((w, i) => ({ w, k: Math.abs(seen(w) - sa) * 100 + (i / ok.length) * 10 + rand() * 6 }))
-    .sort((m, o) => m.k - o.k).slice(0, n).map((m) => m.w)
+    .sort((m, o) => m.k - o.k).map((m) => m.w)
 }
 
 /** Every rule the switches allow (ids from `LEVELS`). */
@@ -648,6 +666,9 @@ function build(kind: Kind, rules: LabRule[], rand: Rand, n: 4 | 8, unique: boole
   if (rules.some((r) => new Set(r.grid.map(key)).size < 2)) return undefined
   // Every rule is taught by the lines shown in full.
   if (rules.some((r) => !teaches(r))) return undefined
+  // A harder rule must not read, as a whole, like "the same" or "each once" per line: it would play like an easy rule
+  // (chains, 2 × 2 squares all shifting alike, a shape-order window; 2026-12-03 review).
+  if (rules.some((r) => r.level !== 'easy' && !/:(same|three)$/.test(r.id) && readsPlain(r.grid))) return undefined
   // The game: whatever rule a player sees in a part, it gives the same answer.
   if (unique && !isUnique(cells)) return undefined
 
@@ -772,6 +793,14 @@ export function makeLevelPuzzle(level: number, rand: Rand = Math.random, keep?: 
 const ORDER_WINDOW = [(a: Val, b: Val) => [(b as number[])[1], (b as number[])[2], (a as number[])[0]], (a: Val, b: Val) => [(a as number[])[2], (b as number[])[0], (b as number[])[1]]]
 const NUMERIC: Part[] = ['count', 'fill', 'ofill', 'ifill', 'stripe']
 
+/** True when a rule's 9 values, read as whole values, follow "the same" or "each once" per line, or the last line
+ * copies an earlier one (either way). */
+function readsPlain(grid: Val[]) {
+  const m = new Map<string, Val>()
+  lineReadings(grid, m)
+  return m.has(key(grid[8]))
+}
+
 /** The values a single value-part can take by "the same in each line" or "each once in each line", both ways. */
 function lineReadings(xs: Val[], out: Map<string, Val>) {
   const add = (v: Val) => out.set(key(v), v)
@@ -781,6 +810,8 @@ function lineReadings(xs: Val[], out: Map<string, Val>) {
     const set0 = new Set(L[0].map(key))
     if (set0.size === 3 && new Set(L[1].map(key)).size === 3 && L[1].every((v) => set0.has(key(v))) && !eq(L[2][0], L[2][1]) && L[2].every((v) => set0.has(key(v))))
       add(L[0].find((v) => !L[2].some((w) => eq(v, w)))!)
+    // The last line starts like an earlier one, so it may copy it.
+    for (const l of [L[0], L[1]]) if (eq(l[0], L[2][0]) && eq(l[1], L[2][1])) add(l[2])
   }
 }
 
@@ -846,11 +877,19 @@ export function predictions(part: Part, cells: LabCell[]): Map<string, Val> {
   return out
 }
 
+/** Parts a player may also read as a number: how many shapes in a set, how many dots. */
+const COUNTED: Partial<Record<Part, (v: Val) => number>> = { set: (v) => (v as number[]).length, dots: (v) => bitCount(v as number) }
+
 /** True when every part of the figure has exactly one answer, whatever rule a player sees in it. */
 export function isUnique(cells: LabCell[]) {
   return (Object.keys(cells[0]) as Part[]).every((part) => {
     if (cells.every((c) => eq(c[part], cells[0][part]))) return true
     const p = predictions(part, cells)
-    return p.size === 1 && p.has(key(cells[8][part]))
+    if (p.size !== 1 || !p.has(key(cells[8][part]))) return false
+    // Read as a number (e.g. "1 shape in each cell of the last row"), it must not point elsewhere either.
+    const n = COUNTED[part]
+    if (!n) return true
+    const counts = cells.map((c) => ({ count: n(c[part]!) }))
+    return [...predictions('count', counts).values()].every((v) => v === counts[8].count)
   })
 }
