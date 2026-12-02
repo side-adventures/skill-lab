@@ -15,7 +15,7 @@ const poly = (n: number, x: number, y: number, r: number, rot = 0, rr?: (i: numb
   const R = rr ? rr(i) : r
   return `${(x + R * Math.cos(a)).toFixed(2)} ${(y + R * Math.sin(a)).toFixed(2)}`
 }).join('L') + 'z'
-/** triangle, square, circle, star, cross, heart, moon, arrow, bolt */
+/** triangle, square, circle, star, cross, heart, moon, arrow, bolt, hexagon */
 const SHAPES: ((x: number, y: number, r: number) => string)[] = [
   (x, y, r) => poly(3, x, y + r * 0.18, r * 1.12),
   (x, y, r) => poly(4, x, y, r * 1.05, Math.PI / 4),
@@ -26,6 +26,8 @@ const SHAPES: ((x: number, y: number, r: number) => string)[] = [
   (x, y, r) => `M${x + r * 0.3} ${y - r * 0.95}A${r} ${r} 0 1 0 ${x + r * 0.3} ${y + r * 0.95}A${r} ${r} 0 0 1 ${x + r * 0.3} ${y - r * 0.95}z`,
   (x, y, r) => `M${x - r} ${y - r * 0.32}h${r}v${-r * 0.55}l${r} ${r * 0.87}l${-r} ${r * 0.87}v${-r * 0.55}h${-r}z`,
   (x, y, r) => `M${x + r * 0.25} ${y - r * 1.1}L${x - r * 0.7} ${y + r * 0.15}H${x - r * 0.05}L${x - r * 0.3} ${y + r * 1.1}L${x + r * 0.7} ${y - r * 0.2}H${x + r * 0.05}z`,
+  // Flat top and bottom, so it doesn't pass for a circle.
+  (x, y, r) => poly(6, x, y, r * 1.08, Math.PI / 6),
 ]
 const FILL = ['fill-zinc-950', 'fill-zinc-500', 'fill-zinc-100']
 /**

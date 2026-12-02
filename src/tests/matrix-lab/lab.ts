@@ -7,12 +7,13 @@ import { randInt, shuffle, type Rand } from '../../lib/random'
 
 // ---- parts: what a cell is made of -----------------------------------------------------------------------------------
 
-/** 9 clearly different shapes (index = shape id). */
-export const SHAPE_NAMES = ['triangle', 'square', 'circle', 'star', 'cross', 'heart', 'moon', 'arrow', 'bolt']
-/** The shapes in use (ids above): moon and bolt are out (2026-11-28), too thin to read as small copies. */
+/** Clearly different shapes (index = shape id). */
+export const SHAPE_NAMES = ['triangle', 'square', 'circle', 'star', 'cross', 'heart', 'moon', 'arrow', 'bolt', 'hexagon']
+/** The shapes in use for copies, shape order and sets (ids above): moon and bolt are out (2026-11-28), too thin to read
+ * as small copies; the hexagon is only for shape in shape (it could pass for a circle when small). */
 export const SHAPE_IDS = [0, 1, 2, 3, 4, 5, 7]
-/** Shapes with room for a shape inside (shape in shape): triangle, square, circle, cross, heart. */
-const ROOMY = [0, 1, 2, 4, 5]
+/** Shapes with room for a shape inside (shape in shape): triangle, square, circle, cross, heart, hexagon (2026-12-02). */
+const ROOMY = [0, 1, 2, 4, 5, 9]
 
 /** What the middle of the cells shows (the dots and stripes go round / behind it). */
 export type Kind = 'copies' | 'order' | 'nest' | 'set' | 'quad'
@@ -311,22 +312,29 @@ function baseRule(part: Part, opts: LabOptions, hard: boolean, rand: Rand): LabR
     case 'nest': {
       const all = ROOMY
       if (!hard) {
-        // Outer and inner read apart: one part has 3 shapes, each once in every row and column; the other stays the
-        // same along each row (or down each column), from the 2 shapes left. So there are 6 different pairs, never just
-        // 3 (which read like 3 plain shapes), and never a shape inside itself. (With 5 roomy shapes, two "each once"
-        // parts either pair up alike or meet on the same shape somewhere.)
-        const s5 = shuffle(all, rand)
-        const latin = threeRule('shape', s5.slice(0, 3), 'row', '', rand).grid
-        const two = s5.slice(3)
-        const d: Dir = opts.cols && rand() < 0.5 ? 'col' : 'row'
-        const same = sameRule('shape', shuffle([two[0], two[1], pick(two, rand)], rand), d, '').grid
-        const outerOnce = rand() < 0.5
-        const [onceName, sameName] = outerOnce ? ['outer', 'inner'] : ['inner', 'outer']
-        return {
-          part, id: 'nest:parts', dir: d, hard: false, level: 'easy',
-          text: `Shape in shape: the ${onceName} shapes are each once in every row and column; the ${sameName} shape stays the same ${d === 'col' ? 'down each column' : 'along each row'}`,
-          grid: latin.map((v, k) => (outerOnce ? [v as number, same[k] as number] : [same[k] as number, v as number])),
+        // Outer and inner read apart, each with its own 3 shapes (6 roomy shapes, so never a shape inside itself): each
+        // part is either "each once in every row and column" or "the same along each row / down each column". Never just
+        // 3 different pairs (both the same along the same lines, or both "each once" shifted alike): those read like 3
+        // plain shapes.
+        const s6 = shuffle(all, rand)
+        const make = (vals: number[]) => {
+          if (rand() < 0.5) return { grid: threeRule('shape', vals, 'row', '', rand).grid, d: undefined as Dir | undefined }
+          const d: Dir = opts.cols && rand() < 0.5 ? 'col' : 'row'
+          return { grid: sameRule('shape', vals, d, '').grid, d }
         }
+        for (let n = 0; n < 60; n++) {
+          const o = make(s6.slice(0, 3)), i = make(s6.slice(3, 6))
+          const grid = o.grid.map((v, k) => [v as number, i.grid[k] as number])
+          if (new Set(grid.map(key)).size <= 3) continue
+          const say = (name: string, x: { d?: Dir }) => (x.d ? `the ${name} shape stays the same ${x.d === 'col' ? 'down each column' : 'along each row'}` : `the ${name} shapes are each once in every row and column`)
+          const dirs = [o.d, i.d].filter(Boolean) as Dir[]
+          return {
+            part, id: 'nest:parts', hard: false, level: 'easy', grid,
+            dir: (dirs.length === 2 && dirs[0] !== dirs[1] ? 'both' : dirs[0] ?? 'row') as Dir,
+            text: `Shape in shape: ${say('outer', o)}; ${say('inner', i)}`,
+          }
+        }
+        return undefined
       }
       const pair = () => { const s = shuffle(all, rand); return [[s[0], s[1]], [s[2], s[3]]] as [Val, Val] }
       const k = rand()

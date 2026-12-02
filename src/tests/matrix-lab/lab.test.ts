@@ -24,7 +24,7 @@ describe('matrix lab: puzzles', () => {
         expect(varied.every((pt) => changing.has(pt))).toBe(true)
         expect(new Set(p.options.map((o) => key(o[p.focus]))).size).toBe(varied.length > 1 ? 4 : 8)
         if (kind === 'nest') for (const c of [...p.cells, ...p.options]) {
-          expect((c.nest as number[]).every((x) => [0, 1, 2, 4, 5].includes(x))).toBe(true)
+          expect((c.nest as number[]).every((x) => [0, 1, 2, 4, 5, 9].includes(x))).toBe(true)
         }
         p.rules.forEach((r) => ids.add(r.id))
       }
@@ -153,19 +153,33 @@ describe('matrix lab: puzzles', () => {
 
   it('shape in shape, own rules: read apart, never just 3 pairs, never a shape inside itself', () => {
     let seen = 0
+    const kinds = new Set<string>()
     for (let n = 0; n < 800; n++) {
       const p = makeLabPuzzle({ ...DEFAULT_OPTIONS, mode: 'mixed', kinds: ['nest'] })
       const r = p.rules.find((x) => x.id === 'nest:parts')
       if (!r) continue
       seen++
-      expect(new Set(r.grid.map(key)).size).toBe(6)
+      expect(new Set(r.grid.map(key)).size).toBeGreaterThan(3)
       expect(r.grid.every((v) => (v as number[])[0] !== (v as number[])[1])).toBe(true)
+      kinds.add(r.text.replace(/Shape in shape: /, '').replace(/along each row|down each column/g, 'D'))
     }
     expect(seen).toBeGreaterThan(25)
+    // all four: each once + each once, each once + the same, the same + each once, the same + the same
+    expect(kinds.size).toBe(4)
     for (let n = 0; n < 400; n++) {
       const p = makeLabPuzzle({ ...DEFAULT_OPTIONS, mode: 'mixed', kinds: ['nest'], cols: false })
       const r = p.rules.find((x) => x.id === 'nest:parts')
-      if (r) expect(new Set(r.grid.map(key)).size).toBe(6)
+      if (r) expect(new Set(r.grid.map(key)).size).toBeGreaterThan(3)
+    }
+  })
+
+  it('the hexagon only in shape in shape', () => {
+    for (let n = 0; n < 1500; n++) {
+      const p = makeLabPuzzle({ ...DEFAULT_OPTIONS, mode: n % 2 === 0 ? 'twoHard' : 'mixed' })
+      for (const c of [...p.cells, ...p.options]) {
+        const ids = [c.shape, ...((c.order as number[]) ?? []), ...((c.set as number[]) ?? [])].filter((x) => x !== undefined)
+        expect(ids.includes(9)).toBe(false)
+      }
     }
   })
 
