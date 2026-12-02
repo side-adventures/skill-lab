@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DATA_OPTIONS, DEFAULT_OPTIONS, KINDS, LEVELS, LEVEL_PLAN, PARTS, key, levelOfRound, makeLabPuzzle, type LabOptions, type Part } from './lab'
+import { DATA_OPTIONS, DEFAULT_OPTIONS, NEED_FLOOR, NEED_TARGET, needBoost, KINDS, LEVELS, LEVEL_PLAN, PARTS, key, levelOfRound, makeLabPuzzle, type LabOptions, type Part } from './lab'
 
 describe('matrix lab: puzzles', () => {
   for (const kind of KINDS) {
@@ -193,6 +193,17 @@ describe('matrix lab: puzzles', () => {
       p.rules.forEach((r) => levels.add(r.level))
     }
     expect([...levels].sort()).toEqual(['easy', 'hard', 'medium'])
+  })
+
+  it('data lab weights: rules short of data come up more, none drops out', () => {
+    const b = needBoost({ 'stripe:same': 40, 'dots:three': 40, 'quad:mix': 40 })
+    expect(b['stripe:same']).toBe(NEED_FLOOR)
+    expect(b['nest:combine']).toBe(NEED_TARGET)
+    const seen: Record<string, number> = {}
+    for (let n = 0; n < 2000; n++) for (const r of makeLabPuzzle(DATA_OPTIONS, Math.random, 1, b).rules) seen[r.id] = (seen[r.id] ?? 0) + 1
+    for (const id of ['stripe:same', 'dots:three', 'quad:mix']) expect(seen[id] ?? 0, id).toBeGreaterThan(0)
+    expect(seen['stripe:same']).toBeLessThan(seen['stripe:turn'] / 2)
+    expect(seen['dots:three']).toBeLessThan(seen['dots:turn'] / 2)
   })
 
   it('data lab: every rule comes up about equally often', () => {

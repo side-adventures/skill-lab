@@ -543,11 +543,22 @@ function pairWeights(ids: string[], kinds: Kind[]) {
   return w
 }
 const weightCache = new Map<string, { ids: string[]; w: number[] }>()
-function pickPair(opts: LabOptions, kinds: Kind[], rand: Rand) {
+/**
+ * Extra weight per rule from how many puzzles it already has (Data Lab): a rule's weight is how many puzzles it is short
+ * of `NEED_TARGET`, but never below `NEED_FLOOR`. So rules short of data come up far more, and no rule ever drops out:
+ * well-covered ones (hard ones too) keep coming up now and then, as partners for the others.
+ */
+export const NEED_TARGET = 12
+export const NEED_FLOOR = 1.5
+export function needBoost(counts: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.keys(LEVELS).map((id) => [id, Math.max(NEED_FLOOR, NEED_TARGET - (counts[id] ?? 0))]))
+}
+function pickPair(opts: LabOptions, kinds: Kind[], rand: Rand, boost?: Record<string, number>) {
   const ck = key([ruleIds(opts), kinds])
   let c = weightCache.get(ck)
   if (!c) { const ids = ruleIds(opts); c = { ids, w: pairWeights(ids, kinds) }; weightCache.set(ck, c) }
-  const { ids, w } = c
+  const { ids } = c
+  const w = c.w.map((x, i) => x * (boost?.[ids[i]] ?? 1))
   const total = w.reduce((x, y) => x + y, 0)
   const draw = () => { let r = rand() * total; for (let i = 0; i < ids.length; i++) { r -= w[i]; if (r <= 0) return ids[i] } return ids[ids.length - 1] }
   for (;;) {
@@ -565,16 +576,17 @@ function ruleById(id: string, opts: LabOptions, rand: Rand) {
   return undefined
 }
 
-/** `round`: the puzzle's number in the visit (sets the level in "levels" mode). */
-export function makeLabPuzzle(opts: LabOptions, rand: Rand = Math.random, round = 1): LabPuzzle {
+/** `round`: the puzzle's number in the visit (sets the level in "levels" mode); `boost`: extra weight per rule id
+ * ("2 random rules" only, see `needBoost`). */
+export function makeLabPuzzle(opts: LabOptions, rand: Rand = Math.random, round = 1, boost?: Record<string, number>): LabPuzzle {
   const kinds = opts.kinds.length ? opts.kinds : KINDS
   const twoHard = opts.mode === 'twoHard'
   const level = opts.fixedLevel ?? levelOfRound(round)
   // "2 random rules": a pair keeps its rules through redraws of the grid, so pairs that are hard to build aren't
   // dropped (that would make their rules rarer); only a pair that keeps failing is drawn again.
-  let pair = opts.mode === 'random2' ? pickPair(opts, kinds, rand) : undefined
+  let pair = opts.mode === 'random2' ? pickPair(opts, kinds, rand, boost) : undefined
   for (let tries = 0; ; tries++) {
-    if (pair && tries > 0 && tries % 60 === 0) pair = pickPair(opts, kinds, rand)
+    if (pair && tries > 0 && tries % 60 === 0) pair = pickPair(opts, kinds, rand, boost)
     const kind = pair ? pair.kind : pick(kinds, rand)
     const rules: LabRule[] = []
     const add = (r: LabRule | undefined) => { if (r) rules.push(r) }
