@@ -711,8 +711,8 @@ export const PROTOTYPES: TestDefinition[] = [
     tagline: 'Find the missing piece of a 3 × 3 grid of figures.',
     skill: 'reasoning with several rules at once',
     howTo: [
-      'You see a 3 × 3 grid with the last cell missing.',
-      'Shape, number, fill, the dots around the edge and the background stripes follow rules along the rows or down the columns.',
+      'You see a 3 × 3 grid of figures with the last cell missing.',
+      'Rules run along the rows or down the columns: shapes change, move or combine, numbers count up, colours change, dots move round the edge, stripes turn.',
       'Click the cell that completes the grid.',
       'You have 5 minutes: solve as many as you can. The rules get harder as you progress.',
       'A wrong answer takes time off the clock and gives you a new puzzle: 15 s minus the time you already spent on it, but at least 5 s.',
@@ -813,7 +813,7 @@ export const HIDDEN: TestDefinition[] = [
     Component: lazyTest(() => import('./password-lab/PasswordLabTest')),
   },
   {
-    // A practice tool, not a real test: random puzzles from new figure ideas for Matrix Puzzles (see matrix-lab/lab.ts).
+    // A practice tool, not a real test: random puzzles from new figure ideas for Matrix Puzzles (generator: matrix-puzzles/puzzles.ts, shared with the game).
     id: 'matrix-lab',
     name: 'Matrix Lab',
     icon: '🧪',

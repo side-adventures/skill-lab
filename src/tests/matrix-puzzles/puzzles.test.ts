@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DATA_OPTIONS, DEFAULT_OPTIONS, NEED_FLOOR, NEED_TARGET, needBoost, KINDS, LEVELS, LEVEL_PLAN, PARTS, key, levelOfRound, makeLabPuzzle, teaches, type LabOptions, type LabRule, type Part } from './lab'
+import { DATA_OPTIONS, DEFAULT_OPTIONS, NEED_FLOOR, NEED_TARGET, needBoost, KINDS, LEVELS, LEVEL_PLAN, PARTS, key, levelOfRound, makeLabPuzzle, teaches, type LabOptions, type LabRule, type Part } from './puzzles'
 
 describe('matrix lab: puzzles', () => {
   for (const kind of KINDS) {
