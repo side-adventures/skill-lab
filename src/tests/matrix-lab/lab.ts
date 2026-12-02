@@ -171,6 +171,21 @@ const along = (d: Dir) => (d === 'col' ? 'down the columns' : 'along the rows')
 const each = (d: Dir) => (d === 'col' ? 'each column' : 'each row')
 const orient = (g: Val[], d: Dir) => (d === 'col' ? transpose(g) : g)
 
+/**
+ * The two complete lines must teach the rule: no other way to combine or move (the misreadings in `PARTS`) may fit both
+ * of them and still give another answer in the last line. Example: "shared shapes disappear" needs a shown line where
+ * a shape is shared, or "all shapes of the first two" fits just as well.
+ */
+export function teaches(r: LabRule) {
+  if (r.dir === 'both') return true
+  const g = r.dir === 'col' ? transpose(r.grid) : r.grid
+  const L = [0, 1, 2].map((i) => g.slice(i * 3, i * 3 + 3))
+  const t = PARTS[r.part]
+  if (r.op) return !(t.ops ?? []).some((f) => L.slice(0, 2).every(([a, b, c]) => eq(f(a, b), c)) && !eq(f(L[2][0], L[2][1]), L[2][2]))
+  if (r.move) return !(t.moves ?? []).some((f) => L.slice(0, 2).every(([a, b, c]) => eq(f(a), b) && eq(f(b), c)) && !eq(f(L[2][1]), L[2][2]))
+  return true
+}
+
 function sameRule(part: Part, vals: Val[], dir: Dir, name: string): LabRule {
   return { part, id: `${part}:same`, text: `${name}: the same within ${each(dir)}`, dir, hard: false, level: 'easy', grid: orient(lines((r) => [vals[r], vals[r], vals[r]]), dir) }
 }
@@ -636,6 +651,8 @@ export function makeLabPuzzle(opts: LabOptions, rand: Rand = Math.random, round 
     if (kind === 'nest' && cells.some((c) => !PARTS.nest.valid(c.nest!))) continue
     // A line rule must not leave the grid looking constant.
     if (rules.some((r) => new Set(r.grid.map(key)).size < 2)) continue
+    // Every rule is taught by the lines shown in full.
+    if (rules.some((r) => !teaches(r))) continue
 
     // Options: 4 values of the rule to work out (answer + 3 misreadings) × 2 of another changing part (or a fixed one).
     const ruleOf = (pt: Part) => rules.find((r) => r.part === pt)

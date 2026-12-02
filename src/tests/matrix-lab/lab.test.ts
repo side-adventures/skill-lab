@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DATA_OPTIONS, DEFAULT_OPTIONS, NEED_FLOOR, NEED_TARGET, needBoost, KINDS, LEVELS, LEVEL_PLAN, PARTS, key, levelOfRound, makeLabPuzzle, type LabOptions, type Part } from './lab'
+import { DATA_OPTIONS, DEFAULT_OPTIONS, NEED_FLOOR, NEED_TARGET, needBoost, KINDS, LEVELS, LEVEL_PLAN, PARTS, key, levelOfRound, makeLabPuzzle, teaches, type LabOptions, type LabRule, type Part } from './lab'
 
 describe('matrix lab: puzzles', () => {
   for (const kind of KINDS) {
@@ -193,6 +193,15 @@ describe('matrix lab: puzzles', () => {
       p.rules.forEach((r) => levels.add(r.level))
     }
     expect([...levels].sort()).toEqual(['easy', 'hard', 'medium'])
+  })
+
+  it('the rows shown in full teach every rule', () => {
+    // Shared shapes disappear, but no shown row shares a shape: "all shapes of both" fits them too.
+    const xor = { part: 'set', id: 'set:xor', text: '', dir: 'row', hard: true, level: 'medium', op: PARTS.set.ops![2],
+      grid: [[0], [1], [0, 1], [2], [3], [2, 3], [4, 5], [4], [5]] } as LabRule
+    expect(teaches(xor)).toBe(false)
+    expect(teaches({ ...xor, grid: [[0, 1], [1], [0], [2], [3], [2, 3], [4, 5], [4], [5]] })).toBe(true)
+    for (let n = 0; n < 1500; n++) for (const r of makeLabPuzzle(DATA_OPTIONS).rules) expect(teaches(r), r.id).toBe(true)
   })
 
   it('data lab weights: rules short of data come up more, none drops out', () => {
