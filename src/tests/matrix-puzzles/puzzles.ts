@@ -146,17 +146,20 @@ export interface LabRule {
  */
 export type Level = 'easy' | 'medium' | 'hard'
 export const LEVEL_RANK: Record<Level, number> = { easy: 0, medium: 1, hard: 2 }
+/**
+ * Rule levels (2026-12-02): the 35 rules sorted by median puzzle time in the Matrix Data Lab, split by the user into
+ * 13 easy, 14 medium and 8 hard (nest:parts reworked and set to medium).
+ */
 export const LEVELS: Record<string, Level> = {
-  'shape:same': 'easy', 'shape:three': 'easy',
-  'fill:same': 'easy', 'fill:three': 'easy', 'fill:step': 'easy', 'ofill:three': 'easy', 'ifill:three': 'easy',
-  'stripe:same': 'easy', 'stripe:turn': 'easy',
-  'count:same': 'easy', 'count:step': 'easy', 'count:double': 'medium', 'count:plus': 'medium', 'count:grid': 'medium',
-  // Dots: so many patterns that even the simple rules take a moment.
-  'dots:same': 'medium', 'dots:three': 'medium', 'dots:turn': 'hard', 'dots:or': 'hard', 'dots:xor': 'hard', 'dots:rowcol': 'hard',
-  'order:shift': 'easy', 'order:swaps': 'medium', 'order:window': 'medium',
-  'nest:parts': 'medium', 'nest:combine': 'medium', 'nest:combine-back': 'medium', 'nest:chain': 'medium', 'nest:chain-back': 'medium',
-  'set:or': 'easy', 'set:xor': 'medium',
-  'quad:squares': 'medium', 'quad:turn': 'medium', 'quad:mix': 'hard', 'quad:darker': 'hard', 'quad:lighter': 'hard',
+  'count:same': 'easy', 'shape:same': 'easy', 'count:grid': 'easy', 'count:step': 'easy', 'shape:three': 'easy',
+  'count:double': 'easy', 'count:plus': 'easy', 'ifill:three': 'easy', 'fill:same': 'easy', 'stripe:same': 'easy',
+  'fill:step': 'easy', 'stripe:turn': 'easy',
+  'nest:parts': 'medium', 'set:xor': 'medium', 'dots:same': 'medium', 'set:or': 'medium', 'ofill:three': 'medium',
+  'quad:turn': 'medium', 'fill:three': 'medium', 'order:shift': 'medium', 'nest:combine-back': 'medium',
+  'quad:lighter': 'medium', 'order:window': 'medium', 'dots:three': 'medium', 'order:swaps': 'medium',
+  'quad:darker': 'medium', 'quad:mix': 'medium',
+  'nest:chain': 'hard', 'dots:turn': 'hard', 'nest:chain-back': 'hard', 'dots:rowcol': 'hard', 'dots:xor': 'hard',
+  'nest:combine': 'hard', 'dots:or': 'hard', 'quad:squares': 'hard',
 }
 /** Rules are built with a rough `hard` flag; the level table then decides. */
 const leveled = (r: LabRule | undefined) => {
@@ -451,37 +454,6 @@ export const LEVEL_PLAN: Level[][][] = [
   [['easy', 'hard'], ['medium', 'medium']],
   [['easy', 'easy', 'hard'], ['easy', 'medium', 'medium'], ['medium', 'hard']],
 ]
-/** The rule levels each part can have. */
-const PART_LEVELS: Record<Part, Level[]> = {
-  shape: ['easy'], fill: ['easy'], ofill: ['easy'], ifill: ['easy'], stripe: ['easy'], count: ['easy', 'medium'],
-  dots: ['medium', 'hard'], order: ['easy', 'medium'], nest: ['medium'], set: ['easy', 'medium'], quad: ['medium', 'hard'],
-}
-/** A rule for `part` at exactly `level` (or nothing when it doesn't come up). */
-function ruleAt(part: Part, level: Level, opts: LabOptions, rand: Rand) {
-  for (let n = 0; n < 80; n++) {
-    const r = ruleFor(part, opts, level === 'easy' ? rand() < 0.2 : rand() < 0.8, rand)
-    if (r?.level === level) return r
-  }
-  return undefined
-}
-/** Parts of `kind` (plus dots / stripes when on) that carry `need`, at least one on the figure itself. */
-function planParts(kind: Kind, need: Level[], opts: LabOptions, rand: Rand): Part[] | undefined {
-  let pool = [...KIND_PARTS[kind], ...(opts.dots !== 'off' ? ['dots'] : []), ...(opts.stripes ? ['stripe'] : [])] as Part[]
-  // A single change needs 8 different values for the options: fills (3), stripes (4) and shapes (7) can't.
-  if (need.length === 1) pool = pool.filter((p) => !['fill', 'ofill', 'ifill', 'stripe', 'shape'].includes(p))
-  for (let t = 0; t < 20; t++) {
-    const order = shuffle(pool, rand)
-    const used: Part[] = []
-    const ok = need.every((l) => {
-      const p = order.find((x) => !used.includes(x) && PART_LEVELS[x].includes(l))
-      if (p) used.push(p)
-      return !!p
-    })
-    if (ok && used.some((p) => KIND_PARTS[kind].includes(p))) return used
-  }
-  return undefined
-}
-
 export interface LabPuzzle {
   kind: Kind
   /** In "levels" mode: the level this puzzle was made for. */
@@ -490,8 +462,10 @@ export interface LabPuzzle {
   cells: LabCell[]
   options: LabCell[]
   answer: number
-  /** The rule the options split on (4 ways, or all 8 when nothing else changes). */
+  /** The rule the options split on (4 ways, or all of them when nothing else changes). */
   focus: Part
+  /** Levels (the game): the recipe it was made from, to make the same rules again with new values. */
+  recipe?: Recipe
 }
 
 /** The parts each kind of figure has, besides dots and stripes. */
@@ -611,7 +585,8 @@ function ruleById(id: string, opts: LabOptions, rand: Rand) {
 export function makeLabPuzzle(opts: LabOptions, rand: Rand = Math.random, round = 1, boost?: Record<string, number>): LabPuzzle {
   const kinds = opts.kinds.length ? opts.kinds : KINDS
   const twoHard = opts.mode === 'twoHard'
-  const level = opts.fixedLevel ?? levelOfRound(round)
+  // Levels: the game's own generator (the lab's switches don't apply).
+  if (opts.mode === 'levels') return makeLevelPuzzle(opts.fixedLevel ?? levelOfRound(round), rand)
   // "2 random rules": a pair keeps its rules through redraws of the grid, so pairs that are hard to build aren't
   // dropped (that would make their rules rarer); only a pair that keeps failing is drawn again.
   let pair = opts.mode === 'random2' ? pickPair(opts, kinds, rand, boost) : undefined
@@ -620,17 +595,12 @@ export function makeLabPuzzle(opts: LabOptions, rand: Rand = Math.random, round 
     const kind = pair ? pair.kind : pick(kinds, rand)
     const rules: LabRule[] = []
     const add = (r: LabRule | undefined) => { if (r) rules.push(r) }
-    // A level the switches can't make (e.g. only the 2 × 2 grid, dots and stripes off, level 1) falls back to the loose mix.
-    if (opts.mode === 'levels' && tries < 300) {
-      const need = pick(LEVEL_PLAN[level - 1], rand)
-      const parts = planParts(kind, need, opts, rand)
-      if (!parts) continue
-      parts.forEach((p, i) => add(ruleAt(p, need[i], opts, rand)))
-      if (rules.length < need.length) continue
-    } else if (opts.mode === 'random2') {
+    if (opts.mode === 'random2') {
       for (const id of pair!.ids) add(ruleById(id, opts, rand))
       if (rules.length < 2) continue
     } else if (twoHard) {
+      // Copies have no number rule above easy any more (2026-12-02 levels).
+      if (kind === 'copies' && kinds.length > 1) continue
       add(ruleFor(kind === 'copies' ? 'count' : kind, opts, true, rand))
       add(ruleFor('dots', opts, true, rand))
       if (rules.length < 2) continue
@@ -651,39 +621,236 @@ export function makeLabPuzzle(opts: LabOptions, rand: Rand = Math.random, round 
     }
     if (opts.stripes && opts.mode === 'mixed' && rand() < 0.6) add(ruleFor('stripe', opts, false, rand))
 
-    const parts = [...KIND_PARTS[kind], 'dots', 'stripe'] as Part[]
-    const fixed = Object.fromEntries(parts.map((pt) => [pt, randomValue(pt, rand)])) as LabCell
-    // What doesn't change stays plain: no stripes, no dots, white shapes.
-    fixed.stripe = -1
-    fixed.dots = 0
-    for (const f of ['fill', 'ofill', 'ifill'] as Part[]) if (f in fixed) fixed[f] = 2
-    const cells: LabCell[] = Array.from({ length: 9 }, (_, i) => {
-      const c: LabCell = { ...fixed }
-      for (const r of rules) c[r.part] = r.grid[i]
-      return c
-    })
-    // The inner shape always stands out from the outer one.
-    if (kind === 'nest' && cells.some((c) => !PARTS.nest.valid(c.nest!))) continue
-    // A line rule must not leave the grid looking constant.
-    if (rules.some((r) => new Set(r.grid.map(key)).size < 2)) continue
-    // Every rule is taught by the lines shown in full.
-    if (rules.some((r) => !teaches(r))) continue
-
-    // Options: 4 values of the rule to work out (answer + 3 misreadings) × 2 of another changing part (or a fixed one).
-    const ruleOf = (pt: Part) => rules.find((r) => r.part === pt)
-    const top = Math.max(...rules.map((r) => LEVEL_RANK[r.level]))
-    const focusRule = pick(rules.filter((r) => LEVEL_RANK[r.level] === top), rand)
-    const others = shuffle(rules.filter((r) => r !== focusRule).map((r) => r.part), rand)
-    // Only parts that change in the grid vary, so a glance at a part that never changes rules nothing out.
-    // With just one changing part, all 8 options differ in it.
-    const answerCell = cells[8]
-    let w2: { part: Part; w: Val } | undefined
-    for (const pt of others) { const w = wrongValues(ruleOf(pt), pt, cells, 1, rand); if (w) { w2 = { part: pt, w: w[0] }; break } }
-    const wf = wrongValues(focusRule, focusRule.part, cells, w2 ? 3 : 7, rand)
-    if (!wf) continue
-    const opts8 = [answerCell[focusRule.part]!, ...wf].flatMap((f) =>
-      (w2 ? [answerCell[w2.part]!, w2.w] : [undefined]).map((s) => ({ ...answerCell, [focusRule.part]: f, ...(w2 && { [w2.part]: s }) })))
-    const options = shuffle(opts8, rand)
-    return { kind, level: opts.mode === 'levels' ? level : undefined, rules, cells, options, answer: options.findIndex((o) => key(o) === key(answerCell)), focus: focusRule.part }
+    const p = build(kind, rules, rand, 8, false)
+    if (p) return p
   }
+}
+
+/**
+ * A puzzle of `kind` from its rules: what doesn't change stays plain, then the checks, then `n` options (8, or 4 on
+ * levels 1–2). `unique`: also check that every part has only one answer whatever rule a player sees in it (the game).
+ */
+function build(kind: Kind, rules: LabRule[], rand: Rand, n: 4 | 8, unique: boolean): LabPuzzle | undefined {
+  const parts = [...KIND_PARTS[kind], 'dots', 'stripe'] as Part[]
+  const fixed = Object.fromEntries(parts.map((pt) => [pt, randomValue(pt, rand)])) as LabCell
+  // What doesn't change stays plain: no stripes, no dots, white shapes.
+  fixed.stripe = -1
+  fixed.dots = 0
+  for (const f of ['fill', 'ofill', 'ifill'] as Part[]) if (f in fixed) fixed[f] = 2
+  const cells: LabCell[] = Array.from({ length: 9 }, (_, i) => {
+    const c: LabCell = { ...fixed }
+    for (const r of rules) c[r.part] = r.grid[i]
+    return c
+  })
+  // The inner shape always stands out from the outer one.
+  if (kind === 'nest' && cells.some((c) => !PARTS.nest.valid(c.nest!))) return undefined
+  // A line rule must not leave the grid looking constant.
+  if (rules.some((r) => new Set(r.grid.map(key)).size < 2)) return undefined
+  // Every rule is taught by the lines shown in full.
+  if (rules.some((r) => !teaches(r))) return undefined
+  // The game: whatever rule a player sees in a part, it gives the same answer.
+  if (unique && !isUnique(cells)) return undefined
+
+  // Options: 4 values of the rule to work out (answer + 3 misreadings) × 2 of another changing part; with only one
+  // changing part, all options differ in it. With 4 options (levels 1–2: one change), just the 4 values.
+  const ruleOf = (pt: Part) => rules.find((r) => r.part === pt)
+  // The options split 4 ways on the hardest rule with enough values (fills have only 3 colours: they split 2 ways).
+  const splits = rules.filter((r) => !['fill', 'ofill', 'ifill'].includes(r.part))
+  const from = splits.length ? splits : rules
+  const top = Math.max(...from.map((r) => LEVEL_RANK[r.level]))
+  const focusRule = pick(from.filter((r) => LEVEL_RANK[r.level] === top), rand)
+  const others = shuffle(rules.filter((r) => r !== focusRule).map((r) => r.part), rand)
+  // Only parts that change in the grid vary, so a glance at a part that never changes rules nothing out.
+  const answerCell = cells[8]
+  let w2: { part: Part; w: Val } | undefined
+  if (n === 8) for (const pt of others) { const w = wrongValues(ruleOf(pt), pt, cells, 1, rand); if (w) { w2 = { part: pt, w: w[0] }; break } }
+  const wf = wrongValues(focusRule, focusRule.part, cells, w2 ? n / 2 - 1 : n - 1, rand)
+  if (!wf) return undefined
+  const all = [answerCell[focusRule.part]!, ...wf].flatMap((f) =>
+    (w2 ? [answerCell[w2.part]!, w2.w] : [undefined]).map((s) => ({ ...answerCell, [focusRule.part]: f, ...(w2 && { [w2.part]: s }) })))
+  const options = shuffle(all, rand)
+  return { kind, rules, cells, options, answer: options.findIndex((o) => key(o) === key(answerCell)), focus: focusRule.part }
+}
+
+// ---- the game: levels from recipes -------------------------------------------------------------------------------------
+
+/** The game's setup: every figure and rule. */
+export const GAME_OPTIONS: LabOptions = { ...DEFAULT_OPTIONS, kinds: [...KINDS], numbers: ['double', 'grid', 'plus'], dots: 'mixed', stripes: true, cols: true }
+/** The figure's own main part: from it, at least one rule (fills, dots and stripes are extras on top). */
+const MAIN: Record<Kind, Part[]> = { copies: ['count', 'shape'], order: ['order'], nest: ['nest'], set: ['set'], quad: ['quad'] }
+/** A figure and the rules (by id) of one puzzle; `combo`: their levels, e.g. "easy + hard". */
+export interface Recipe { kind: Kind; ids: string[]; combo: string }
+
+const comboOf = (ids: string[]) => ids.map((i) => LEVELS[i]).sort((a, b) => LEVEL_RANK[a] - LEVEL_RANK[b]).join(' + ')
+/**
+ * Every recipe a level can have: a figure and rules on different parts whose levels match one of the level's
+ * combinations, at least one on the figure's main part. A single change (levels 1–2, 4 options) can't be a fill
+ * (only 3 colours).
+ */
+export function recipes(level: number): Recipe[] {
+  const out: Recipe[] = []
+  const ids = Object.keys(LEVELS)
+  for (const kind of KINDS) {
+    const pool = ids.filter((i) => [...KIND_PARTS[kind], 'dots', 'stripe'].includes(partOf(i)))
+    for (const need of LEVEL_PLAN[level - 1]) {
+      const want = [...need].sort().join()
+      const pickN = (from: number, left: number, acc: string[]) => {
+        if (left === 0) {
+          if (acc.map((i) => LEVELS[i]).sort().join() !== want) return
+          if (new Set(acc.map(partOf)).size < acc.length || !acc.some((i) => MAIN[kind].includes(partOf(i)))) return
+          if (acc.length === 1 && ['fill', 'ofill', 'ifill'].includes(partOf(acc[0]))) return
+          out.push({ kind, ids: [...acc], combo: comboOf(acc) })
+          return
+        }
+        for (let k = from; k < pool.length; k++) pickN(k + 1, left - 1, [...acc, pool[k]])
+      }
+      pickN(0, need.length, [])
+    }
+  }
+  return out
+}
+
+/**
+ * How the game picks a recipe: the level's combination evenly, then a figure evenly among those that can make it,
+ * then one of its recipes, weighted so that each rule comes up about equally, the figure's own rule carries the
+ * hardest change (× 3) and dots fill in only where nothing else fits (× 0.25). Figures with more ways to make a hard
+ * combination come up more on the harder levels.
+ */
+const recipeCache = new Map<number, { combos: Map<string, Map<Kind, { r: Recipe; w: number }[]>> }>()
+function recipeTable(level: number) {
+  let t = recipeCache.get(level)
+  if (t) return t
+  const combos = new Map<string, Map<Kind, { r: Recipe; w: number }[]>>()
+  for (const r of recipes(level)) {
+    if (!combos.has(r.combo)) combos.set(r.combo, new Map())
+    const byKind = combos.get(r.combo)!
+    if (!byKind.has(r.kind)) byKind.set(r.kind, [])
+    byKind.get(r.kind)!.push({ r, w: 1 })
+  }
+  for (const byKind of combos.values()) for (const list of byKind.values()) {
+    const use = new Map<string, number>()
+    for (const { r } of list) for (const i of r.ids) use.set(i, (use.get(i) ?? 0) + 1)
+    for (const e of list) {
+      const top = Math.max(...e.r.ids.map((i) => LEVEL_RANK[LEVELS[i]]))
+      e.w = e.r.ids.length / e.r.ids.reduce((sum, i) => sum + use.get(i)!, 0)
+      if (e.r.ids.some((i) => partOf(i) === 'dots')) e.w *= 0.25
+      if (e.r.ids.some((i) => LEVEL_RANK[LEVELS[i]] === top && MAIN[e.r.kind].includes(partOf(i)))) e.w *= 3
+    }
+  }
+  t = { combos }
+  recipeCache.set(level, t)
+  return t
+}
+export function pickRecipe(level: number, rand: Rand): Recipe {
+  const { combos } = recipeTable(level)
+  const byKind = pick([...combos.values()], rand)
+  const list = pick([...byKind.values()], rand)
+  let x = rand() * list.reduce((sum, e) => sum + e.w, 0)
+  for (const e of list) { x -= e.w; if (x <= 0) return e.r }
+  return list[list.length - 1].r
+}
+
+/**
+ * A puzzle for `level` (1–5) of the game. With `keep` (the recipe of a puzzle just answered wrong), the same figure
+ * and rules with new values, so a quick wrong guess can't swap a hard puzzle for an easier one. A recipe that keeps
+ * failing its checks is drawn again.
+ */
+export function makeLevelPuzzle(level: number, rand: Rand = Math.random, keep?: Recipe): LabPuzzle {
+  let recipe = keep ?? pickRecipe(level, rand)
+  for (let tries = 1; ; tries++) {
+    const rules = recipe.ids.map((id) => ruleById(id, GAME_OPTIONS, rand))
+    if (rules.every(Boolean)) {
+      const p = build(recipe.kind, rules as LabRule[], rand, level <= 2 ? 4 : 8, true)
+      if (p) return { ...p, level, recipe }
+    }
+    if (tries % 60 === 0) recipe = pickRecipe(level, rand)
+  }
+}
+
+// ---- only one answer --------------------------------------------------------------------------------------------------
+
+const ORDER_WINDOW = [(a: Val, b: Val) => [(b as number[])[1], (b as number[])[2], (a as number[])[0]], (a: Val, b: Val) => [(a as number[])[2], (b as number[])[0], (b as number[])[1]]]
+const NUMERIC: Part[] = ['count', 'fill', 'ofill', 'ifill', 'stripe']
+
+/** The values a single value-part can take by "the same in each line" or "each once in each line", both ways. */
+function lineReadings(xs: Val[], out: Map<string, Val>) {
+  const add = (v: Val) => out.set(key(v), v)
+  for (const g of [xs, transpose(xs)]) {
+    const L = [g.slice(0, 3), g.slice(3, 6), g.slice(6, 8)]
+    if ([L[0], L[1]].every((l) => eq(l[0], l[1]) && eq(l[1], l[2])) && eq(L[2][0], L[2][1])) add(L[2][0])
+    const set0 = new Set(L[0].map(key))
+    if (set0.size === 3 && new Set(L[1].map(key)).size === 3 && L[1].every((v) => set0.has(key(v))) && !eq(L[2][0], L[2][1]) && L[2].every((v) => set0.has(key(v))))
+      add(L[0].find((v) => !L[2].some((w) => eq(v, w)))!)
+  }
+}
+
+/**
+ * Every value the missing cell's `part` can have by some rule a player may see in the 8 cells: the same or each once
+ * per line, every move, step and way of combining two cells the lab knows (also ones not used for this part), each
+ * part of a shape-in-shape or 2 × 2 on its own, row + column patterns; along the rows and down the columns.
+ */
+export function predictions(part: Part, cells: LabCell[]): Map<string, Val> {
+  const xs = cells.map((c) => c[part]!)
+  const out = new Map<string, Val>()
+  const add = (v: Val | undefined) => { if (v !== undefined && !(typeof v === 'number' && Number.isNaN(v))) out.set(key(v), v) }
+  const t = PARTS[part]
+  lineReadings(xs, out)
+  const cyc = part === 'stripe' ? 4 : 0
+  const wrap = (v: number) => (cyc ? ((v % cyc) + cyc) % cyc : v)
+  for (const g of [xs, transpose(xs)]) {
+    const L = [g.slice(0, 3), g.slice(3, 6)], [a, b] = [g[6], g[7]]
+    const fits = (f: (l: Val[]) => boolean) => L.every(f)
+    for (const f of t.moves ?? []) for (const h of t.moves ?? [])
+      if (fits((l) => eq(f(l[0]), l[1]) && eq(h(l[1]), l[2])) && eq(f(a), b)) add(h(b))
+    for (const op of [...(t.ops ?? []), ...(part === 'order' ? ORDER_WINDOW : [])])
+      if (fits((l) => eq(op(l[0], l[1]), l[2]))) add(op(a, b))
+    if (NUMERIC.includes(part)) {
+      const d = (x: Val, y: Val) => wrap((y as number) - (x as number))
+      const k = d(L[0][0], L[0][1])
+      if (fits((l) => d(l[0], l[1]) === k && d(l[1], l[2]) === k) && d(a, b) === k) add(wrap((b as number) + k))
+      if (part === 'count') {
+        const q = (L[0][1] as number) / (L[0][0] as number)
+        if (fits((l) => (l[1] as number) / (l[0] as number) === q && (l[2] as number) / (l[1] as number) === q) && (b as number) / (a as number) === q) add((b as number) * q)
+      }
+    }
+    if (part === 'dots') for (let k = 1; k < 8; k++)
+      if (fits((l) => l[1] === rot8(l[0] as number, k) && l[2] === rot8(l[1] as number, k)) && b === rot8(a as number, k)) add(rot8(b as number, k))
+    if (part === 'nest') {
+      const o = (v: Val) => (v as number[])[0], i = (v: Val) => (v as number[])[1]
+      // A chain: each inner shape is the next cell's outer (or each outer the next one's inner).
+      if (fits((l) => o(l[1]) === i(l[0]) && o(l[2]) === i(l[1]) && o(l[0]) === i(l[2])) && o(b) === i(a)) add([i(b), o(a)])
+      if (fits((l) => i(l[1]) === o(l[0]) && i(l[2]) === o(l[1]) && i(l[0]) === o(l[2])) && i(b) === o(a)) add([i(a), o(b)])
+    }
+  }
+  // Each part of a shape in shape or a 2 × 2 on its own (the same / each once per line, both ways).
+  if (part === 'nest' || part === 'quad') {
+    const n = (xs[0] as number[]).length
+    const per = Array.from({ length: n }, (_, j) => { const m = new Map<string, Val>(); lineReadings(xs.map((v) => (v as number[])[j]), m); return [...m.values()] as number[] })
+    if (per.every((v) => v.length)) {
+      let combos: number[][] = [[]]
+      for (const vals of per) combos = combos.flatMap((c) => vals.map((v) => [...c, v]))
+      combos.forEach(add)
+    }
+  }
+  // Row and column patterns: every cell is its row's part plus its column's (dots), or row × column (numbers).
+  if (part === 'dots') {
+    const R = [0, 1, 2].map((r) => (xs[r * 3] as number) & (xs[r * 3 + 1] as number))
+    const C = [0, 1, 2].map((c) => (xs[c] as number) & (xs[3 + c] as number))
+    if (xs.slice(0, 8).every((v, k) => v === (R[Math.floor(k / 3)] | C[k % 3]))) add(R[2] | C[2])
+  }
+  if (part === 'count') {
+    const x = (r: number, c: number) => xs[r * 3 + c] as number
+    const ok = [0, 1, 2].every((r) => [0, 1, 2].every((c) => (r === 2 && c === 2) || x(r, c) * x(0, 0) === x(r, 0) * x(0, c)))
+    if (ok && x(0, 0)) add((x(2, 0) * x(0, 2)) / x(0, 0))
+  }
+  return out
+}
+
+/** True when every part of the figure has exactly one answer, whatever rule a player sees in it. */
+export function isUnique(cells: LabCell[]) {
+  return (Object.keys(cells[0]) as Part[]).every((part) => {
+    if (cells.every((c) => eq(c[part], cells[0][part]))) return true
+    const p = predictions(part, cells)
+    return p.size === 1 && p.has(key(cells[8][part]))
+  })
 }
