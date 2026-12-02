@@ -101,7 +101,7 @@ export default function MatrixPuzzlesTest({ onFinish }: TestComponentProps) {
     const spent = performance.now() - shownAt.current
     if (spent < INPUT_LOCK_MS) return
     if (i !== puzzle.answer) {
-      const cost = Math.min(penaltyMs(spent), remaining)
+      const cost = Math.min(penaltyMs(spent, wrong), remaining)
       retryRules.current = spent < PENALTY_MS && !isRetry.current ? puzzle.recipe : undefined
       setWrong((w) => w + 1)
       setLost((l) => l + cost)

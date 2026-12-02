@@ -715,7 +715,7 @@ export const PROTOTYPES: TestDefinition[] = [
       'Rules run along the rows or down the columns: shapes change, move or combine, numbers step, double or add up, colours change, dots move round the edge, stripes turn.',
       'Click the cell that completes the grid.',
       'You have 5 minutes: solve as many as you can. The rules get harder as you progress.',
-      'A wrong answer takes time off the clock and gives you a new puzzle: 15 s minus the time you already spent on it, but at least 5 s.',
+      'A wrong answer takes time off the clock and gives you a new puzzle: 15 s minus the time you already spent on it, but at least 5 s. The 15 s grows by 5 s with each mistake.',
     ],
     scoring: [
       'Your number of puzzles solved.',

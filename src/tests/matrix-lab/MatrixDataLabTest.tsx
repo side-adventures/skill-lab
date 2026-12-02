@@ -4,7 +4,7 @@ import { MatrixLab, type LogRow } from './MatrixLabTest'
 
 /** The Matrix Data Lab: one fixed setup (`DATA_OPTIONS` in matrix-puzzles/puzzles.ts), no settings, its own log. */
 /** Bump together with any change to DATA_OPTIONS, so downloads from different setups never mix. */
-const TAG = 'data-7'
+const TAG = 'data-8'
 
 /**
  * Puzzles per rule in the downloads analysed so far (data-2 and data-3 up to the 2026-12-01 download). Answers in this
