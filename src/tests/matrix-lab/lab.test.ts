@@ -151,6 +151,24 @@ describe('matrix lab: puzzles', () => {
     expect(seen).toBeGreaterThan(25)
   })
 
+  it('shape in shape, own rules: read apart, never just 3 pairs, never a shape inside itself', () => {
+    let seen = 0
+    for (let n = 0; n < 800; n++) {
+      const p = makeLabPuzzle({ ...DEFAULT_OPTIONS, mode: 'mixed', kinds: ['nest'] })
+      const r = p.rules.find((x) => x.id === 'nest:parts')
+      if (!r) continue
+      seen++
+      expect(new Set(r.grid.map(key)).size).toBe(6)
+      expect(r.grid.every((v) => (v as number[])[0] !== (v as number[])[1])).toBe(true)
+    }
+    expect(seen).toBeGreaterThan(25)
+    for (let n = 0; n < 400; n++) {
+      const p = makeLabPuzzle({ ...DEFAULT_OPTIONS, mode: 'mixed', kinds: ['nest'], cols: false })
+      const r = p.rules.find((x) => x.id === 'nest:parts')
+      if (r) expect(new Set(r.grid.map(key)).size).toBe(6)
+    }
+  })
+
   it('no moon or bolt anywhere', () => {
     for (let n = 0; n < 1500; n++) {
       const p = makeLabPuzzle({ ...DEFAULT_OPTIONS, mode: n % 2 === 0 ? 'twoHard' : 'mixed' })
