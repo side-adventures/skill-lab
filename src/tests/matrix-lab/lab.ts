@@ -311,15 +311,22 @@ function baseRule(part: Part, opts: LabOptions, hard: boolean, rand: Rand): LabR
     case 'nest': {
       const all = ROOMY
       if (!hard) {
-        // Outer and inner each with their own simple rule (outer along one way, inner the other).
-        const os = three3(all)
-        const is2 = three3(all)
-        const d2: Dir = dir === 'row' && opts.cols && rand() < 0.5 ? 'col' : dir
-        // Never both "the same" the same way: then every cell of a line would be one and the same figure.
-        const oSame = rand() < 0.5
-        const o = (oSame ? sameRule : threeRule)('shape', os, dir, '', rand).grid
-        const i = (oSame && d2 === dir ? threeRule : pick([sameRule, threeRule], rand))('shape', is2, d2, '', rand).grid
-        return { part, id: 'nest:parts', text: `Shape in shape: the outer and the inner shape each follow their own rule (outer ${along(dir)}, inner ${along(d2)})`, dir, hard: false, level: 'easy', grid: o.map((v, n) => [v as number, i[n] as number]) }
+        // Outer and inner read apart: one part has 3 shapes, each once in every row and column; the other stays the
+        // same along each row (or down each column), from the 2 shapes left. So there are 6 different pairs, never just
+        // 3 (which read like 3 plain shapes), and never a shape inside itself. (With 5 roomy shapes, two "each once"
+        // parts either pair up alike or meet on the same shape somewhere.)
+        const s5 = shuffle(all, rand)
+        const latin = threeRule('shape', s5.slice(0, 3), 'row', '', rand).grid
+        const two = s5.slice(3)
+        const d: Dir = opts.cols && rand() < 0.5 ? 'col' : 'row'
+        const same = sameRule('shape', shuffle([two[0], two[1], pick(two, rand)], rand), d, '').grid
+        const outerOnce = rand() < 0.5
+        const [onceName, sameName] = outerOnce ? ['outer', 'inner'] : ['inner', 'outer']
+        return {
+          part, id: 'nest:parts', dir: d, hard: false, level: 'easy',
+          text: `Shape in shape: the ${onceName} shapes are each once in every row and column; the ${sameName} shape stays the same ${d === 'col' ? 'down each column' : 'along each row'}`,
+          grid: latin.map((v, k) => (outerOnce ? [v as number, same[k] as number] : [same[k] as number, v as number])),
+        }
       }
       const pair = () => { const s = shuffle(all, rand); return [[s[0], s[1]], [s[2], s[3]]] as [Val, Val] }
       const k = rand()
