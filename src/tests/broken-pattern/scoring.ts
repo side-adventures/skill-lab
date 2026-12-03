@@ -40,8 +40,10 @@ function rotVals(p: number, rand: Rand) {
 }
 const kindVals = (p: number, rand: Rand) => shuffle([0, 1, 2], rand).slice(0, p)
 
-interface Spec { size: number; rules: { attr: Attr; p: number; dir: 'row' | 'col' | '1d' | 'other1d' | 'diag' | 'knight' }[] }
-const LEVELS: Spec[] = [
+/** Where a rule repeats: along rows, down columns, either line (picked per board), the other line, diagonals, knight steps. */
+export type RuleDir = 'row' | 'col' | '1d' | 'other1d' | 'diag' | 'knight'
+export interface Spec { size: number; rules: { attr: Attr; p: number; dir: RuleDir }[] }
+export const LEVELS: Spec[] = [
   { size: 4, rules: [{ attr: 'rot', p: 2, dir: '1d' }] },
   { size: 5, rules: [{ attr: 'rot', p: 4, dir: '1d' }] },
   { size: 5, rules: [{ attr: 'rot', p: 4, dir: 'diag' }] },
@@ -64,7 +66,7 @@ export function quadrantCells(size: number, q: number) {
   return out
 }
 
-const valueAt = (rule: Rule, r: number, c: number) => {
+export const valueAt = (rule: Rule, r: number, c: number) => {
   const p = rule.vals.length
   return rule.vals[(((rule.a * r + rule.b * c + rule.off) % p) + p) % p]
 }
@@ -106,12 +108,17 @@ export function tilesChanged(a: Pattern, b: Pattern) {
  * previous board `prev` (otherwise the break could be found by comparing the two boards).
  */
 export function makePattern(level: number, q: number, prev?: Pattern, rand: Rand = Math.random): Pattern {
-  const spec = levelSpec(level)
-  for (;;) {
+  return makePatternFor(levelSpec(level), level, q, prev, rand, Infinity)!
+}
+
+/** A pattern for any spec (the Broken Pattern Lab); undefined when `maxTries` boards found no valid one. */
+export function makePatternFor(spec: Spec, level: number, q: number, prev?: Pattern, rand: Rand = Math.random, maxTries = 3000): Pattern | undefined {
+  for (let tries = 0; tries < maxTries; tries++) {
     const [d1a, d1b] = dir1D(rand)
     const rules: Rule[] = spec.rules.map(({ attr, p, dir }) => {
       const [a, b] =
-        dir === '1d' ? [d1a, d1b] : dir === 'other1d' ? [d1b, d1a] : dir === 'diag' ? pick([[1, 1], [1, p - 1]], rand) : pick([[1, 2], [2, 1]], rand)
+        dir === 'row' ? [0, 1] : dir === 'col' ? [1, 0]
+        : dir === '1d' ? [d1a, d1b] : dir === 'other1d' ? [d1b, d1a] : dir === 'diag' ? pick([[1, 1], [1, p - 1]], rand) : pick([[1, 2], [2, 1]], rand)
       return { attr, a, b, off: randInt(0, p - 1, rand), vals: attr === 'rot' ? rotVals(p, rand) : kindVals(p, rand) }
     })
     const fixedKind = randInt(0, 2, rand)
@@ -129,6 +136,7 @@ export function makePattern(level: number, q: number, prev?: Pattern, rand: Rand
     if (prev && tilesChanged(pattern, prev) * 2 < pattern.tiles.length) continue
     if (!isAmbiguous(pattern)) return pattern
   }
+  return undefined
 }
 
 /** Quadrants for the broken tile over a run: each one equally often, shuffled in blocks of 4. */
