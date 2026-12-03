@@ -673,7 +673,8 @@ function build(kind: Kind, rules: LabRule[], rand: Rand, n: 4 | 8, unique: boole
   if (unique && !isUnique(cells)) return undefined
 
   // Options: 4 values of the rule to work out (answer + 3 misreadings) × 2 of another changing part; with only one
-  // changing part, all options differ in it. With 4 options (levels 1–2: one change), just the 4 values.
+  // changing part, all options differ in it. With 4 options (levels 1–2: one change), just the 4 values. The game's
+  // 3-rule puzzles are laid out below.
   const ruleOf = (pt: Part) => rules.find((r) => r.part === pt)
   // The options split 4 ways on the hardest rule with enough values (fills have only 3 colours: they split 2 ways).
   const splits = rules.filter((r) => !['fill', 'ofill', 'ifill'].includes(r.part))
@@ -683,14 +684,41 @@ function build(kind: Kind, rules: LabRule[], rand: Rand, n: 4 | 8, unique: boole
   const others = shuffle(rules.filter((r) => r !== focusRule).map((r) => r.part), rand)
   // Only parts that change in the grid vary, so a glance at a part that never changes rules nothing out.
   const answerCell = cells[8]
+  const done = (all: LabCell[]) => {
+    const options = shuffle(all, rand)
+    return { kind, rules, cells, options, answer: options.findIndex((o) => key(o) === key(answerCell)), focus: focusRule.part }
+  }
+  // The game, 3 rules (level 5): every rule counts.
+  if (unique && n === 8 && rules.length === 3) {
+    const one = (r: LabRule) => wrongValues(r, r.part, cells, 1, rand)?.[0]
+    const easy = rules.filter((r) => r.level === 'easy')
+    if (focusRule.level === 'hard' && easy.length === 2) {
+      // Easy + easy + hard: 4 values of the hard rule, each in 2 options that differ in one easy rule, for two hard
+      // values the one, for the other two the other (each easy value in half the options). So it takes the hard rule
+      // and one easy rule, and you don't know in advance which one; the easy rules alone leave 2 options.
+      const wh = wrongValues(focusRule, focusRule.part, cells, 3, rand)
+      const [x, y] = shuffle(easy, rand)
+      const wx = one(x), wy = one(y)
+      if (!wh || wx === undefined || wy === undefined) return undefined
+      const [h0, h1, h2, h3] = [answerCell[focusRule.part]!, ...shuffle(wh, rand)]
+      const [xa, ya] = [answerCell[x.part]!, answerCell[y.part]!]
+      const cell = (h: Val, xv: Val, yv: Val): LabCell => ({ ...answerCell, [focusRule.part]: h, [x.part]: xv, [y.part]: yv })
+      return done([cell(h0, xa, ya), cell(h0, wx, ya), cell(h1, xa, wy), cell(h1, wx, wy), cell(h2, xa, ya), cell(h2, xa, wy), cell(h3, wx, ya), cell(h3, wx, wy)])
+    }
+    // Otherwise (easy + medium + medium) 2 × 2 × 2: the answer and its likeliest misreading for each rule.
+    const pairs = rules.map((r) => [r.part, answerCell[r.part]!, one(r)] as const)
+    if (pairs.some((q) => q[2] === undefined)) return undefined
+    let all: LabCell[] = [{ ...answerCell }]
+    for (const [pt, a, w] of pairs) all = all.flatMap((c) => [{ ...c, [pt]: a }, { ...c, [pt]: w! }])
+    return done(all)
+  }
   let w2: { part: Part; w: Val } | undefined
   if (n === 8) for (const pt of others) { const w = wrongValues(ruleOf(pt), pt, cells, 1, rand); if (w) { w2 = { part: pt, w: w[0] }; break } }
   const wf = wrongValues(focusRule, focusRule.part, cells, w2 ? n / 2 - 1 : n - 1, rand)
   if (!wf) return undefined
   const all = [answerCell[focusRule.part]!, ...wf].flatMap((f) =>
     (w2 ? [answerCell[w2.part]!, w2.w] : [undefined]).map((s) => ({ ...answerCell, [focusRule.part]: f, ...(w2 && { [w2.part]: s }) })))
-  const options = shuffle(all, rand)
-  return { kind, rules, cells, options, answer: options.findIndex((o) => key(o) === key(answerCell)), focus: focusRule.part }
+  return done(all)
 }
 
 // ---- the game: levels from recipes -------------------------------------------------------------------------------------
