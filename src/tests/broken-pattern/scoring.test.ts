@@ -73,3 +73,24 @@ describe('broken pattern: any spec (the lab)', () => {
     for (const spec of LEVELS) expect(makePatternFor(spec, 1, 0)).toBeDefined()
   })
 })
+
+describe('broken pattern: edges allowed (the lab)', () => {
+  it('the 4 quadrants cover every cell once, about equally', () => {
+    for (const size of [4, 5, 6, 7, 8]) {
+      const all = [0, 1, 2, 3].map((q) => quadrantCells(size, q, true))
+      expect(all.flat().sort((a, b) => a - b)).toEqual(Array.from({ length: size * size }, (_, i) => i))
+      const lens = all.map((x) => x.length)
+      expect(Math.max(...lens) - Math.min(...lens)).toBeLessThanOrEqual(1)
+    }
+  })
+  it('breaks land on the edge too', () => {
+    let edge = 0
+    for (let n = 0; n < 200; n++) {
+      const p = makePatternFor({ ...LEVELS[n % 6], edges: true }, 1, n % 4)!
+      const r = Math.floor(p.broken / p.size), c = p.broken % p.size
+      if (r === 0 || c === 0 || r === p.size - 1 || c === p.size - 1) edge++
+      expect(isAmbiguous(p)).toBe(false)
+    }
+    expect(edge).toBeGreaterThan(50)
+  })
+})

@@ -42,7 +42,8 @@ const kindVals = (p: number, rand: Rand) => shuffle([0, 1, 2], rand).slice(0, p)
 
 /** Where a rule repeats: along rows, down columns, either line (picked per board), the other line, diagonals, knight steps. */
 export type RuleDir = 'row' | 'col' | '1d' | 'other1d' | 'diag' | 'knight'
-export interface Spec { size: number; rules: { attr: Attr; p: number; dir: RuleDir }[] }
+/** `edges`: the broken tile may be on any cell, the outer edge too (the Broken Pattern Lab, 2026-12-03). */
+export interface Spec { size: number; rules: { attr: Attr; p: number; dir: RuleDir }[]; edges?: boolean }
 export const LEVELS: Spec[] = [
   { size: 4, rules: [{ attr: 'rot', p: 2, dir: '1d' }] },
   { size: 5, rules: [{ attr: 'rot', p: 4, dir: '1d' }] },
@@ -53,14 +54,25 @@ export const LEVELS: Spec[] = [
 ]
 export const levelSpec = (level: number) => LEVELS[Math.min(level, LEVELS.length) - 1]
 
-/** Interior cells (never on the outer edge) of one quadrant; the middle row / column of an odd board is left out. */
-export function quadrantCells(size: number, q: number) {
+/**
+ * The cells of one quadrant the broken tile may be on. Default: interior cells only (never on the outer edge; the middle
+ * row / column of an odd board is left out). `edges`: every cell, the middle row / column of an odd board shared out
+ * pinwheel-style (and the centre to the top left), so the 4 quadrants stay about the same size.
+ */
+export function quadrantCells(size: number, q: number, edges = false) {
   const half = (size - 1) / 2
   const out: number[] = []
-  for (let r = 1; r < size - 1; r++)
-    for (let c = 1; c < size - 1; c++) {
-      if (r === half || c === half) continue
-      const qq = (r > half ? 2 : 0) + (c > half ? 1 : 0)
+  for (let r = 0; r < size; r++)
+    for (let c = 0; c < size; c++) {
+      let qq: number
+      if (!edges) {
+        if (r === 0 || c === 0 || r === size - 1 || c === size - 1 || r === half || c === half) continue
+        qq = (r > half ? 2 : 0) + (c > half ? 1 : 0)
+      } else {
+        const top = r < half || (r === half && c < half) || (r === half && c === half)
+        const left = c < half || (c === half && r > half) || (r === half && c === half)
+        qq = (top ? 0 : 2) + (left ? 0 : 1)
+      }
       if (qq === q) out.push(r * size + c)
     }
   return out
@@ -128,7 +140,7 @@ export function makePatternFor(spec: Spec, level: number, q: number, prev?: Patt
       const kind = rules.find((x) => x.attr === 'kind')
       return { rot: valueAt(rot, r, c), kind: kind ? valueAt(kind, r, c) : fixedKind }
     })
-    const broken = pick(quadrantCells(spec.size, q), rand)
+    const broken = pick(quadrantCells(spec.size, q, spec.edges), rand)
     // Break one changing feature: another value from its own cycle, so the tile itself looks like all the others.
     const rule = pick(rules, rand)
     tiles[broken] = { ...tiles[broken], [rule.attr]: pick(rule.vals.filter((v) => v !== tiles[broken][rule.attr]), rand) }

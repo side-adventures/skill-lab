@@ -15,7 +15,7 @@ import type { TestComponentProps } from '../types'
  */
 
 const STORE = 'skill-lab:broken-pattern-lab'
-interface Setup { level: number | 'custom'; custom: Spec }
+interface Setup { level: number | 'custom'; custom: Spec; edges?: boolean }
 const DEFAULT_CUSTOM: Spec = { size: 6, rules: [{ attr: 'rot', p: 4, dir: '1d' }, { attr: 'kind', p: 2, dir: 'other1d' }] }
 const load = (): Setup => {
   try {
@@ -60,7 +60,7 @@ function Chip({ on, onPress, children }: { on: boolean; onPress: () => void; chi
 export default function BrokenPatternLabTest({ onFinish }: TestComponentProps) {
   const [setup, setSetup] = useState(load)
   useEffect(() => save(setup), [setup])
-  const specOf = (s: Setup) => (s.level === 'custom' ? s.custom : LEVELS[s.level - 1])
+  const specOf = (s: Setup): Spec => ({ ...(s.level === 'custom' ? s.custom : LEVELS[s.level - 1]), edges: !!s.edges })
   const [nextQuadrant] = useState(() => quadrantBag())
   const make = (s: Setup, prev?: Pattern) => makePatternFor(specOf(s), s.level === 'custom' ? 0 : s.level, nextQuadrant(), prev)
   const [pattern, setPattern] = useState<Pattern | undefined>(() => make(setup))
@@ -142,6 +142,13 @@ export default function BrokenPatternLabTest({ onFinish }: TestComponentProps) {
             <div className="flex flex-wrap gap-1">
               {LEVELS.map((_, k) => <Chip key={k} on={setup.level === k + 1} onPress={() => change((s) => ({ ...s, level: k + 1 }))}>{k + 1}</Chip>)}
               <Chip on={setup.level === 'custom'} onPress={() => change((s) => ({ ...s, level: 'custom' }))}>Custom</Chip>
+            </div>
+          </div>
+          <div>
+            <p className="mb-1 text-zinc-400">Where the break can be</p>
+            <div className="flex flex-wrap gap-1">
+              <Chip on={!setup.edges} onPress={() => change((s) => ({ ...s, edges: false }))}>Inside only (as the game)</Chip>
+              <Chip on={!!setup.edges} onPress={() => change((s) => ({ ...s, edges: true }))}>Edges allowed</Chip>
             </div>
           </div>
           {setup.level === 'custom' && (
