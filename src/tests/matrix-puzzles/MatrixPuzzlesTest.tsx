@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '../../components/Button'
 import { GameInfo, InfoValue } from '../../components/game/GameInfo'
 import { SquarePanelLayout } from '../../components/game/layouts'
 import { feedbackRing, useAnswerFlash, useContinue } from '../../lib/game'
@@ -85,16 +86,14 @@ export default function MatrixPuzzlesTest({ onFinish }: TestComponentProps) {
     setPuzzle(makeLevelPuzzle(level, Math.random, keep))
   }
 
-  // The mistake stays on screen until you go on (click anywhere, Enter or Space); the clock waits.
-  useContinue(
-    () => {
-      if (remaining <= 0) return finish()
-      setPicked(null)
-      setPhase('play')
-      next(solved, retryRules.current)
-    },
-    { enabled: phase === 'reveal' },
-  )
+  // The mistake stays on screen until you go on (the Next button, Enter or Space); the clock waits.
+  const goOn = () => {
+    if (remaining <= 0) return finish()
+    setPicked(null)
+    setPhase('play')
+    next(solved, retryRules.current)
+  }
+  const armed = useContinue(goOn, { enabled: phase === 'reveal', pointer: false })
 
   const answer = (i: number) => {
     if (phase !== 'play' || remaining <= 0) return
@@ -149,9 +148,14 @@ export default function MatrixPuzzlesTest({ onFinish }: TestComponentProps) {
                 <p className="-mt-2 text-center text-xs text-rose-300">Your answer</p>
                 <p className="-mt-2 text-center text-xs text-emerald-300">Right answer</p>
               </div>
-              <p className="mt-auto text-center text-xs text-zinc-600">
-                {remaining > 0 ? 'Click anywhere to continue' : 'Click anywhere to see your result'}
-              </p>
+              <div className="mt-auto flex justify-center">
+                <Button
+                  size="sm"
+                  onClick={() => armed.current && goOn()}
+                >
+                  {remaining > 0 ? 'Next' : 'See result'}
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="grid h-full grid-cols-2 grid-rows-4 gap-2">

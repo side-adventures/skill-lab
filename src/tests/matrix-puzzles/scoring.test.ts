@@ -44,6 +44,31 @@ describe('matrix puzzles: levels', () => {
     expect([...used].sort()).toEqual(Object.keys(LEVELS).sort())
   })
 
+  it('level 5 options: 2 × 2 × 2 for easy + medium + medium; hard × 4 with the easy rules mixed for easy + easy + hard', () => {
+    let eeh = 0, emm = 0
+    for (let k = 0; k < 600; k++) {
+      const p = makeLevelPuzzle(5)
+      if (p.rules.length !== 3) continue
+      const counts = (pt: string) => [...p.options.reduce((m, o) => m.set(key(o[pt as 'set']), (m.get(key(o[pt as 'set'])) ?? 0) + 1), new Map<string, number>()).values()].sort().join()
+      const byLevel = (l: string) => p.rules.filter((r) => LEVELS[r.id] === l)
+      if (byLevel('hard').length === 1) {
+        eeh++
+        expect(counts(byLevel('hard')[0].part)).toBe('2,2,2,2')
+        for (const r of byLevel('easy')) expect(counts(r.part)).toBe('4,4')
+        // The easy rules alone leave 2 options; the hard rule alone leaves 2 that differ in one easy rule.
+        const ans = p.options[p.answer]
+        expect(p.options.filter((o) => byLevel('easy').every((r) => key(o[r.part]) === key(ans[r.part]))).length).toBe(2)
+        const sameHard = p.options.filter((o) => key(o[byLevel('hard')[0].part]) === key(ans[byLevel('hard')[0].part]))
+        expect(sameHard.length).toBe(2)
+      } else {
+        emm++
+        for (const r of p.rules) expect(counts(r.part)).toBe('4,4')
+      }
+    }
+    expect(eeh).toBeGreaterThan(30)
+    expect(emm).toBeGreaterThan(30)
+  })
+
   it('a quick miss replays the same rules with new values', () => {
     const r = pickRecipe(5, Math.random)
     const a = makeLevelPuzzle(5, Math.random, r), b = makeLevelPuzzle(5, Math.random, r)
