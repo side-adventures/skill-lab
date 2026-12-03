@@ -88,3 +88,14 @@ Numbers after the fixes (200 runs, the reviewer's models; mean / best of 10):
 
 Left open: the tuned counting bot is about level with a weak honest player (5.0 vs 4.9), and a quick counting
 guess on long puzzles still adds about 0.7 for an average player. The models are assumptions; judge by real runs.
+
+## Play-tester (2026-12-03)
+
+No bugs, no console errors (port 5182, front tab, 1100 × 780). Checked: rules screen fits, Start by mouse and Enter;
+levels 1, 2, 3, 3, 4, 4, 5…; 4 options in the middle rows on levels 1–2, then 8; all five figures, dots and stripes
+draw inside their cells; the mistake screen (pick red, answer green and filled in, clock paused, click / Space go on);
+penalties 15, 20, 25, 30 s minus the time spent, and 5 s after a 40 s try; the 0.4 s input lock; a full 5-minute run
+to the result screen (score, wrong answers with time lost, average time, highest level; R restarts); a run without
+answers ends without a score. Not checked: a wrong answer as the clock runs out, the N key.
+Notes (no change): an answer in the first 0.4 s is ignored without feedback; the time lost is rounded per answer
+(total can differ by 1 s from the shown costs); the "?" overlay doesn't pause the clock (as on other timed tests).
