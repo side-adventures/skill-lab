@@ -862,6 +862,30 @@ export const HIDDEN: TestDefinition[] = [
     layout: 'full',
     Component: lazyTest(() => import('./matrix-lab/MatrixDataLabTest')),
   },
-]
+  {
+    // A practice tool, not a real test: Broken Pattern without a clock, to look at its boards (any level or a custom one).
+    id: 'broken-pattern-lab',
+    name: 'Broken Pattern Lab',
+    icon: '🧪',
+    category: 'Thinking',
+    tagline: 'Look at Broken Pattern boards at your own pace, at any level.',
+    skill: 'nothing yet: it shows the boards of Broken Pattern',
+    howTo: [
+      'Click the tile that breaks the repeating pattern. There is no clock.',
+      'After a right click the board stays, with the broken tile in green and the rules written out, until Next.',
+      'On the right you pick a level 1–6 or build your own: board size, how the tiles turn, how their kind changes.',
+      'Skip gives a new board, Show break shows the answer without counting it. Stop with Finish.',
+    ],
+    scoring: [
+      'Your number of boards found in this visit.',
+    ],
+    durationHint: 'as long as you like',
+    scoreLabel: 'Boards found this visit',
+    higherIsBetter: true,
+    formatScore: (s) => count(s, 'board'),
+    start: 'none',
+    layout: 'full',
+    Component: lazyTest(() => import('./broken-pattern-lab/BrokenPatternLabTest')),
+  },]
 
 export const getTest = (id: string) => [...TESTS, ...PROTOTYPES, ...HIDDEN].find((t) => t.id === id)

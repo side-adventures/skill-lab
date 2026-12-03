@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitsExcept, isAmbiguous, levelOf, levelSpec, makePattern, quadrantBag, quadrantCells, tilesChanged } from './scoring'
+import { LEVELS, fitsExcept, isAmbiguous, levelOf, levelSpec, makePattern, makePatternFor, quadrantBag, quadrantCells, tilesChanged, type Spec } from './scoring'
 
 describe('broken pattern: generation', () => {
   for (let level = 1; level <= 7; level++) {
@@ -53,5 +53,23 @@ describe('broken pattern: generation', () => {
 
   it('levels go up every 3 correct answers', () => {
     expect([0, 2, 3, 6, 50].map(levelOf)).toEqual([1, 1, 2, 3, 17])
+  })
+})
+
+describe('broken pattern: any spec (the lab)', () => {
+  it('every level and a few custom specs give a valid board, or none within the tries (never hangs)', () => {
+    const specs: Spec[] = [
+      ...LEVELS,
+      { size: 8, rules: [{ attr: 'rot', p: 4, dir: 'knight' }, { attr: 'kind', p: 3, dir: 'diag' }] },
+      { size: 4, rules: [{ attr: 'rot', p: 4, dir: 'row' }, { attr: 'kind', p: 3, dir: 'row' }] },
+      { size: 7, rules: [{ attr: 'rot', p: 2, dir: 'col' }] },
+    ]
+    for (const spec of specs) for (let q = 0; q < 4; q++) {
+      const p = makePatternFor(spec, 0, q, undefined, Math.random, 500)
+      if (!p) continue
+      expect(p.tiles).toHaveLength(spec.size * spec.size)
+      expect(isAmbiguous(p)).toBe(false)
+    }
+    for (const spec of LEVELS) expect(makePatternFor(spec, 1, 0)).toBeDefined()
   })
 })
