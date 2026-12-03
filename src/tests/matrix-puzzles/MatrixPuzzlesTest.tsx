@@ -54,7 +54,6 @@ export default function MatrixPuzzlesTest({ onFinish }: TestComponentProps) {
   const [flash, signal] = useAnswerFlash()
   const shownAt = useRef(0)
   const solveTimes = useRef<number[]>([])
-  const highest = useRef(1)
   // A quick miss (under 15 s) gets the same rules once more with new values, so guessing can't skip a hard puzzle.
   const retryRules = useRef<Recipe | undefined>(undefined)
   const isRetry = useRef(false)
@@ -71,7 +70,6 @@ export default function MatrixPuzzlesTest({ onFinish }: TestComponentProps) {
         stats: [
           { label: 'Wrong answers', value: wrong ? `${wrong} (−${Math.round(lost / 1000)} s)` : '0' },
           ...(times.length ? [{ label: 'Avg time per solved puzzle', value: fmtMs(times.reduce((a, b) => a + b, 0) / times.length) }] : []),
-          { label: 'Highest level', value: String(highest.current) },
         ],
       },
     })
@@ -81,7 +79,6 @@ export default function MatrixPuzzlesTest({ onFinish }: TestComponentProps) {
 
   const next = (s: number, keep?: Recipe) => {
     const level = levelOf(s)
-    highest.current = Math.max(highest.current, level)
     isRetry.current = !!keep
     setPuzzle(makeLevelPuzzle(level, Math.random, keep))
   }

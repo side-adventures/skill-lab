@@ -673,6 +673,31 @@ export const TESTS: TestDefinition[] = [
     layout: 'full',
     Component: lazyTest(() => import('./spot-difference/SpotDifferenceTest')),
   },
+  {
+    id: 'matrix-puzzles',
+    name: 'Matrix Puzzles',
+    icon: '🧩',
+    category: 'Thinking',
+    tagline: 'Spot the pattern and find the missing piece of a 3 × 3 grid.',
+    skill: 'pattern recognition and reasoning',
+    howTo: [
+      'You see a 3 × 3 grid of figures with the last cell missing.',
+      'The figures follow patterns along the rows or down the columns.',
+      'Click the cell that completes the grid.',
+      'You have 5 minutes: solve as many as you can. The patterns get harder as you progress.',
+      'A wrong answer takes time off the clock and gives you a new puzzle: 15 s minus the time you already spent on it, but at least 5 s. The 15 s grows by 5 s with each mistake.',
+    ],
+    scoring: [
+      'Your number of puzzles solved.',
+    ],
+    durationHint: '5 min',
+    scoreLabel: 'Puzzles solved',
+    higherIsBetter: true,
+    formatScore: (s) => count(s, 'puzzle'),
+    start: 'countdown',
+    layout: 'panel',
+    Component: lazyTest(() => import('./matrix-puzzles/MatrixPuzzlesTest')),
+  },
 ]
 
 /**
@@ -702,31 +727,6 @@ export const PROTOTYPES: TestDefinition[] = [
     start: 'countdown',
     layout: 'prompt',
     Component: lazyTest(() => import('./next-in-line/NextInLineTest')),
-  },
-  {
-    id: 'matrix-puzzles',
-    name: 'Matrix Puzzles',
-    icon: '🧩',
-    category: 'Thinking',
-    tagline: 'Spot the pattern and find the missing piece of a 3 × 3 grid.',
-    skill: 'pattern recognition and reasoning',
-    howTo: [
-      'You see a 3 × 3 grid of figures with the last cell missing.',
-      'The figures follow patterns along the rows or down the columns.',
-      'Click the cell that completes the grid.',
-      'You have 5 minutes: solve as many as you can. The patterns get harder as you progress.',
-      'A wrong answer takes time off the clock and gives you a new puzzle: 15 s minus the time you already spent on it, but at least 5 s. The 15 s grows by 5 s with each mistake.',
-    ],
-    scoring: [
-      'Your number of puzzles solved.',
-    ],
-    durationHint: '5 min',
-    scoreLabel: 'Puzzles solved',
-    higherIsBetter: true,
-    formatScore: (s) => count(s, 'puzzle'),
-    start: 'countdown',
-    layout: 'panel',
-    Component: lazyTest(() => import('./matrix-puzzles/MatrixPuzzlesTest')),
   },
   {
     id: 'broken-pattern',
