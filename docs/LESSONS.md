@@ -4,6 +4,39 @@ Problems we ran into and how we solved them **for that test**. These are example
 general defaults they led to are in `CLAUDE.md` ("Design defaults"), and a new test may solve the same problem
 differently. Newest first. Details and numbers are in the review reports (`docs/reviews/`) and the SPEC rows.
 
+## Batch 5 (2026-11-20 – 2026-12-03): Matrix Puzzles
+
+### Trying content before building it into the test
+- **New figures and rules were easier to judge in a lab than in the game.** *Solved:* a hidden Matrix Lab with
+  switches (figures, rule sets, modes) and the rules shown after each answer, then a fixed-setup Data Lab with its own
+  log, a JSON download and a tag per setup (`data-1` … `data-8`) so answers from different setups never mix. The game
+  took over the lab's generator once the user had picked; both now share one file, so they can't drift apart.
+- **The Data Lab sampled what was easy to sample.** Picking 2 parts of a random figure put dots or stripes in most
+  puzzles and some rules never came up. *Solved:* pairs drawn with weights so every rule comes up about equally, then
+  weights by how much data each rule still lacks (with a floor, so no rule drops out).
+- **Time data from one practised player ranks rules, it doesn't tune them.** The user sorted the 35 rules by median
+  time into easy / medium / hard; a finer "predicted seconds" band was dropped as over-fitting.
+
+### Puzzles that teach and have one answer
+- **A rule must be visible in the full lines.** "Shared shapes disappear" looked like "all shapes of both" when no shown
+  line shared a shape. *Solved:* every other reading of the same kind must fail on the two full lines or agree on the
+  answer (`teaches`).
+- **A hard rule can come out looking easy.** Chains, 2 × 2 squares shifting alike and shape-in-shape "own rules" often
+  read as "3 figures, each once per line". *Solved:* a medium or hard rule may never read, as a whole, like "the
+  same" / "each once" or a copied line; shape in shape got a sixth shape (hexagon) so outer and inner can be read apart.
+- **One answer under any reading.** *Solved:* a general check over every reading a player might see (lines, steps,
+  moves, combining two cells, parts on their own, row + column, counts of shapes or dots), both directions.
+
+### Options and scoring
+- **Counting found answers.** "The value seen exactly twice" and "the option most like the others" beat chance.
+  *Solved:* shape-order options as a square of two separate changes; level-5 options where every rule counts (2 × 2 × 2,
+  or the hard rule × 4 with the easy rules mixed); and a penalty window that grows by 5 s per mistake (the user's rule):
+  quick guesses get dearer, a long honest try still costs only 5 s. For "each once" rules the missing value *is* the
+  rule, so some counting is fair.
+- **Which figures and rules come up was decided by recipes, not by chance per part.** Listing every valid recipe per
+  level and picking the combination first, then a figure, then a weighted recipe kept every level's difficulty mix
+  and showed exactly where dots had to fill in.
+
 ## Batch 4 (2026-11-20 – 2026-11-23): Spot the Difference
 
 ### Content made by a generator
