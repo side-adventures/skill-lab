@@ -6,7 +6,7 @@ import { feedbackRing, useAnswerFlash, useLater } from '../../lib/game'
 import { useActionKey } from '../../lib/hooks'
 import { fmtMs } from '../../lib/resultFormat'
 import { TileView } from '../broken-pattern/TileView'
-import { LEVELS, makePatternFor, quadrantBag, valueAt, type Pattern, type Rule, type RuleDir, type Spec } from '../broken-pattern/scoring'
+import { LEVELS, makePatternFor, quadrantPicker, valueAt, type Pattern, type Rule, type RuleDir, type Spec } from '../broken-pattern/scoring'
 import type { TestComponentProps } from '../types'
 
 /**
@@ -61,7 +61,7 @@ export default function BrokenPatternLabTest({ onFinish }: TestComponentProps) {
   const [setup, setSetup] = useState(load)
   useEffect(() => save(setup), [setup])
   const specOf = (s: Setup): Spec => ({ ...(s.level === 'custom' ? s.custom : LEVELS[s.level - 1]), edges: s.edges !== false })
-  const [nextQuadrant] = useState(() => quadrantBag())
+  const [nextQuadrant] = useState(() => quadrantPicker())
   const make = (s: Setup, prev?: Pattern) => makePatternFor(specOf(s), s.level === 'custom' ? 0 : s.level, nextQuadrant(), prev)
   const [pattern, setPattern] = useState<Pattern | undefined>(() => make(setup))
   const [shownAt, setShownAt] = useState(() => performance.now())

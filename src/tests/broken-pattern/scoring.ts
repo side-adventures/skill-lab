@@ -208,11 +208,15 @@ export function makePatternFor(spec: Spec, level: number, q: number, prev?: Patt
   return undefined
 }
 
-/** Quadrants for the broken tile over a run: each one equally often, shuffled in blocks of 4. */
-export function quadrantBag(rand: Rand = Math.random) {
-  let bag: number[] = []
+/**
+ * Quadrants for the broken tile over a run: random, only never the same one twice in a row. (Was a shuffled bag of 4,
+ * which gave the 4th board's quadrant away: review 2026-12-04.)
+ */
+export function quadrantPicker(rand: Rand = Math.random) {
+  let last = -1
   return () => {
-    if (!bag.length) bag = shuffle([0, 1, 2, 3], rand)
-    return bag.pop()!
+    const q = pick([0, 1, 2, 3].filter((x) => x !== last), rand)
+    last = q
+    return q
   }
 }

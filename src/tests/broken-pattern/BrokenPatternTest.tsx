@@ -5,14 +5,14 @@ import { feedbackRing, useAnswerFlash, useLater } from '../../lib/game'
 import { useCountdown } from '../../lib/hooks'
 import { fmtMs, type TimedAnswer } from '../../lib/resultFormat'
 import type { TestComponentProps } from '../types'
-import { DURATION_MS, PENALTY_MS, levelOf, makePattern, quadrantBag } from './scoring'
+import { DURATION_MS, PENALTY_MS, levelOf, makePattern, quadrantPicker } from './scoring'
 import { TileView } from './TileView'
 
 /** How long the found tile shows in green before the next pattern. */
 const FOUND_MS = 300
 
 export default function BrokenPatternTest({ onFinish }: TestComponentProps) {
-  const [nextQuadrant] = useState(() => quadrantBag())
+  const [nextQuadrant] = useState(() => quadrantPicker())
   const [correct, setCorrect] = useState(0)
   const [wrong, setWrong] = useState(0)
   const [pattern, setPattern] = useState(() => makePattern(1, nextQuadrant()))
@@ -42,6 +42,7 @@ export default function BrokenPatternTest({ onFinish }: TestComponentProps) {
     if (over || found) return
     const ms = performance.now() - shownAt
     if (i !== pattern.broken) {
+      if (i === wrongAt) return // the same wrong tile again while it still flashes: counted once
       setWrong((w) => w + 1)
       setAnswers((xs) => [...xs, { ms, correct: false }])
       setWrongAt(i)

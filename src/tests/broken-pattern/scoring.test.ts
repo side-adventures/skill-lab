@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LEVELS, brokenLineLength, fitsExcept, hiddenLocally, isAmbiguous, levelOf, levelSpec, makePattern, makePatternFor, quadrantBag, quadrantCells, tilesChanged, type Attr, type Spec } from './scoring'
+import { LEVELS, brokenLineLength, fitsExcept, hiddenLocally, isAmbiguous, levelOf, levelSpec, makePattern, makePatternFor, quadrantPicker, quadrantCells, tilesChanged, type Attr, type Spec } from './scoring'
 
 describe('broken pattern: generation', () => {
   for (let level = 1; level <= 7; level++) {
@@ -82,9 +82,17 @@ describe('broken pattern: generation', () => {
     }
   })
 
-  it('the quadrant bag gives each quadrant once per 4 patterns', () => {
-    const next = quadrantBag()
-    for (let k = 0; k < 5; k++) expect([next(), next(), next(), next()].sort().join()).toBe('0,1,2,3')
+  it('quadrants: never the same twice in a row, each about equally often', () => {
+    const next = quadrantPicker()
+    const counts = [0, 0, 0, 0]
+    let last = -1
+    for (let k = 0; k < 4000; k++) {
+      const q = next()
+      expect(q).not.toBe(last)
+      counts[q]++
+      last = q
+    }
+    for (const c of counts) expect(c).toBeGreaterThan(900)
   })
 
   it('levels go up every 3 correct answers', () => {
