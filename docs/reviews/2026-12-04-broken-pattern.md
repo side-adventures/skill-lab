@@ -56,4 +56,5 @@ User's picks (2026-12-04): scoring 1 and 2, audit 1–3; done the same day.
 - Skill "spotting where a visual pattern breaks"; "One tile is turned the wrong way or has the wrong shape. Click it.";
   "The pattern gets bigger and harder as you go."
 - Scoring 3 (break position on diagonal levels) and audit 4 ("Patterns found"): kept as they are.
-- Fun fact (audit 5) and the Matrix Puzzles skill line: open, asked the user.
+- No fun fact (audit 5). Matrix Puzzles' skill line is now "abstract reasoning" (was "pattern recognition and
+  reasoning"), so the two Thinking tests read apart.

@@ -679,7 +679,7 @@ export const TESTS: TestDefinition[] = [
     icon: '🧩',
     category: 'Thinking',
     tagline: 'Spot the pattern and find the missing piece of a 3 × 3 grid.',
-    skill: 'pattern recognition and reasoning',
+    skill: 'abstract reasoning',
     howTo: [
       'You see a 3 × 3 grid of figures with the last cell missing.',
       'The figures follow patterns along the rows or down the columns.',
