@@ -698,13 +698,6 @@ export const TESTS: TestDefinition[] = [
     layout: 'panel',
     Component: lazyTest(() => import('./matrix-puzzles/MatrixPuzzlesTest')),
   },
-]
-
-/**
- * Prototypes: new tests being tried out (see the new-test skill). When there are any, they get their own section
- * at the bottom of the home page and are left out of the test count, "Next test", stats and sharing.
- */
-export const PROTOTYPES: TestDefinition[] = [
   {
     id: 'broken-pattern',
     name: 'Broken Pattern',
@@ -729,6 +722,13 @@ export const PROTOTYPES: TestDefinition[] = [
     layout: 'square',
     Component: lazyTest(() => import('./broken-pattern/BrokenPatternTest')),
   },
+]
+
+/**
+ * Prototypes: new tests being tried out (see the new-test skill). When there are any, they get their own section
+ * at the bottom of the home page and are left out of the test count, "Next test", stats and sharing.
+ */
+export const PROTOTYPES: TestDefinition[] = [
 ]
 
 /**
