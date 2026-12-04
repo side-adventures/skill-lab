@@ -713,8 +713,8 @@ export const PROTOTYPES: TestDefinition[] = [
     tagline: 'One tile breaks the pattern. Can you see which?',
     skill: 'seeing rules in a pattern',
     howTo: [
-      'You see a board of tiles that repeat by a rule: along the rows, the columns or the diagonals.',
-      'One tile is turned or shaped against the rule. Click it.',
+      'You see a board of tiles that repeat in a pattern.',
+      'One tile is turned or shaped against the pattern. Click it.',
       'You have 2 minutes: find as many as you can. Every 3 found, the pattern gets bigger or harder.',
       'Each wrong click takes 5 s off the clock.',
     ],
