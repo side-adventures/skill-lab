@@ -4,6 +4,22 @@ Problems we ran into and how we solved them **for that test**. These are example
 general defaults they led to are in `CLAUDE.md` ("Design defaults"), and a new test may solve the same problem
 differently. Newest first. Details and numbers are in the review reports (`docs/reviews/`) and the SPEC rows.
 
+## Batch 5 (2026-12-03 – 2026-12-04): Broken Pattern
+
+- **Judging boards needed a lab, not runs against the clock.** *Solved:* a hidden Broken Pattern Lab (any level or a
+  custom board, no clock, the found break frozen on screen), where the user could look at many boards and say which
+  breaks were not clear.
+- **"Every break 100 % identifiable" is more than "one answer on the whole board".** A break on an edge or next to a
+  short diagonal could fit some local rule, or sit on a line of only 2 tiles that show the rule. *Solved:* breaks may sit
+  anywhere, including edges and corners, but a board is used only if the 5 × 5 area around the break (clipped at the
+  edge) fits no repeating rule, and the break lies on a line of at least 3 tiles of its rule where such lines exist.
+- **A "fair" bag of positions gave the answer away.** A bag of the 4 quadrants made the 4th board's break sit in the one
+  quadrant not used yet, so a player tracking it searched about 63 % of the board. *Solved:* a random quadrant, only
+  never the same as the last one.
+- **Levels said nothing a player could use.** *Solved:* levels hidden (not in the info row or results); the score is
+  the breaks found, and the rules just say the pattern gets bigger and harder as you go.
+- **A double click on a wrong tile cost the penalty twice.** *Solved:* a click on the tile still flashing red is ignored.
+
 ## Batch 5 (2026-11-20 – 2026-12-03): Matrix Puzzles
 
 ### Trying content before building it into the test
