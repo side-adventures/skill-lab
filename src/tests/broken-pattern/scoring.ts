@@ -42,15 +42,18 @@ const kindVals = (p: number, rand: Rand) => shuffle([0, 1, 2], rand).slice(0, p)
 
 /** Where a rule repeats: along rows, down columns, either line (picked per board), the other line, diagonals, knight steps. */
 export type RuleDir = 'row' | 'col' | '1d' | 'other1d' | 'diag' | 'knight'
-/** `edges`: the broken tile may be on any cell, the outer edge too (the Broken Pattern Lab, 2026-12-03). */
+/**
+ * `edges`: the broken tile may be on any cell, the outer edge too (the game since 2026-12-04); off = interior cells
+ * only (the Broken Pattern Lab's "Inside only").
+ */
 export interface Spec { size: number; rules: { attr: Attr; p: number; dir: RuleDir }[]; edges?: boolean }
 export const LEVELS: Spec[] = [
-  { size: 4, rules: [{ attr: 'rot', p: 2, dir: '1d' }] },
-  { size: 5, rules: [{ attr: 'rot', p: 4, dir: '1d' }] },
-  { size: 5, rules: [{ attr: 'rot', p: 4, dir: 'diag' }] },
-  { size: 6, rules: [{ attr: 'rot', p: 4, dir: '1d' }, { attr: 'kind', p: 2, dir: 'other1d' }] },
-  { size: 6, rules: [{ attr: 'rot', p: 4, dir: 'diag' }, { attr: 'kind', p: 3, dir: '1d' }] },
-  { size: 6, rules: [{ attr: 'rot', p: 4, dir: 'knight' }, { attr: 'kind', p: 3, dir: 'diag' }] },
+  { size: 4, rules: [{ attr: 'rot', p: 2, dir: '1d' }], edges: true },
+  { size: 5, rules: [{ attr: 'rot', p: 4, dir: '1d' }], edges: true },
+  { size: 5, rules: [{ attr: 'rot', p: 4, dir: 'diag' }], edges: true },
+  { size: 6, rules: [{ attr: 'rot', p: 4, dir: '1d' }, { attr: 'kind', p: 2, dir: 'other1d' }], edges: true },
+  { size: 6, rules: [{ attr: 'rot', p: 4, dir: 'diag' }, { attr: 'kind', p: 3, dir: '1d' }], edges: true },
+  { size: 6, rules: [{ attr: 'rot', p: 4, dir: 'knight' }, { attr: 'kind', p: 3, dir: 'diag' }], edges: true },
 ]
 export const levelSpec = (level: number) => LEVELS[Math.min(level, LEVELS.length) - 1]
 
@@ -102,6 +105,55 @@ export function fitsExcept(xs: number[], size: number, skip: number) {
   return false
 }
 
+/** Do the values `xs` at the cells `cells` (row, col) fit one repeating rule (p 1–4, any direction), all of them? */
+function fitsCells(cells: [number, number][], xs: number[]) {
+  for (const p of [1, 2, 3, 4])
+    for (let a = 0; a < p; a++)
+      for (let b = 0; b < p; b++) {
+        const cls = new Map<number, number>()
+        if (cells.every(([r, c], i) => {
+          const k = (a * r + b * c) % p
+          const seen = cls.get(k)
+          if (seen === undefined) cls.set(k, xs[i])
+          return seen === undefined || seen === xs[i]
+        })) return true
+      }
+  return false
+}
+
+/** How far around the broken tile the break must show: the 5 × 5 area (cut off at the board's edge). */
+export const LOCAL_REACH = 2
+
+/**
+ * True when the tiles around the break (the 5 × 5 area, cut off at the edge) all still fit some repeating rule, the
+ * broken tile included: looking near it, nothing would be wrong. Such a board is never used (2026-12-04).
+ */
+export function hiddenLocally(p: Pattern) {
+  const br = Math.floor(p.broken / p.size), bc = p.broken % p.size
+  const cells: [number, number][] = []
+  for (let r = Math.max(0, br - LOCAL_REACH); r <= Math.min(p.size - 1, br + LOCAL_REACH); r++)
+    for (let c = Math.max(0, bc - LOCAL_REACH); c <= Math.min(p.size - 1, bc + LOCAL_REACH); c++) cells.push([r, c])
+  return (['kind', 'rot'] as Attr[]).every((a) => fitsCells(cells, cells.map(([r, c]) => p.tiles[r * p.size + c][a])))
+}
+
+/**
+ * The longest straight line of neighbouring tiles through the broken tile along which the broken rule keeps the same
+ * value (a row, column or diagonal; 0 when the rule has none, as with knight steps).
+ */
+export function brokenLineLength(p: Pattern, rule: Rule) {
+  const pp = rule.vals.length
+  const br = Math.floor(p.broken / p.size), bc = p.broken % p.size
+  const on = (r: number, c: number) => r >= 0 && c >= 0 && r < p.size && c < p.size
+  let best = 0
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    if ((((rule.a * dr + rule.b * dc) % pp) + pp) % pp !== 0) continue
+    let n = 1
+    for (const s of [1, -1]) for (let k = 1; on(br + s * k * dr, bc + s * k * dc); k++) n++
+    best = Math.max(best, n)
+  }
+  return best
+}
+
 /** True when some other tile could be the broken one under a different repeating rule. */
 export function isAmbiguous(p: Pattern) {
   const feats = (['kind', 'rot'] as Attr[]).map((a) => p.tiles.map((t) => t[a]))
@@ -116,8 +168,9 @@ export function tilesChanged(a: Pattern, b: Pattern) {
 
 /**
  * A pattern for a level, with the broken tile in quadrant `q` (spread evenly over a run by the caller).
- * Retries until no other tile could be read as the broken one, and until at least half the tiles differ from the
- * previous board `prev` (otherwise the break could be found by comparing the two boards).
+ * Retries until no other tile could be read as the broken one, the break shows in the 5 × 5 area around it and on a
+ * line of at least 3 equal tiles of its rule (where the rule has such lines), and at least half the tiles differ from
+ * the previous board `prev` (otherwise the break could be found by comparing the two boards).
  */
 export function makePattern(level: number, q: number, prev?: Pattern, rand: Rand = Math.random): Pattern {
   return makePatternFor(levelSpec(level), level, q, prev, rand, Infinity)!
@@ -146,6 +199,10 @@ export function makePatternFor(spec: Spec, level: number, q: number, prev?: Patt
     tiles[broken] = { ...tiles[broken], [rule.attr]: pick(rule.vals.filter((v) => v !== tiles[broken][rule.attr]), rand) }
     const pattern = { level, size: spec.size, rules, tiles, broken }
     if (prev && tilesChanged(pattern, prev) * 2 < pattern.tiles.length) continue
+    // The break must show near it, and (when its rule has lines of equal tiles) sit on such a line of 3 or more.
+    const line = brokenLineLength(pattern, rule)
+    if (line > 0 && line < 3) continue
+    if (hiddenLocally(pattern)) continue
     if (!isAmbiguous(pattern)) return pattern
   }
   return undefined
