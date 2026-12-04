@@ -19,7 +19,7 @@ export default function BrokenPatternTest({ onFinish }: TestComponentProps) {
   const [shownAt, setShownAt] = useState(() => performance.now())
   const [wrongAt, setWrongAt] = useState<number | null>(null)
   const [found, setFound] = useState(false)
-  const [answers, setAnswers] = useState<(TimedAnswer & { level: number })[]>([])
+  const [answers, setAnswers] = useState<TimedAnswer[]>([])
   const [flash, signal] = useAnswerFlash()
   const { later } = useLater()
 
@@ -32,7 +32,6 @@ export default function BrokenPatternTest({ onFinish }: TestComponentProps) {
         stats: [
           { label: 'Wrong clicks', value: wrong ? `${wrong} (−${(wrong * PENALTY_MS) / 1000} s)` : '0' },
           ...(found.length ? [{ label: 'Avg per pattern', value: fmtMs(found.reduce((t, a) => t + a.ms, 0) / found.length) }] : []),
-          { label: 'Highest level', value: String(Math.max(1, ...answers.map((a) => a.level))) },
         ],
       },
     })
@@ -44,7 +43,7 @@ export default function BrokenPatternTest({ onFinish }: TestComponentProps) {
     const ms = performance.now() - shownAt
     if (i !== pattern.broken) {
       setWrong((w) => w + 1)
-      setAnswers((xs) => [...xs, { ms, correct: false, level: pattern.level }])
+      setAnswers((xs) => [...xs, { ms, correct: false }])
       setWrongAt(i)
       signal(false)
       later(350, () => setWrongAt((w) => (w === i ? null : w)))
@@ -52,7 +51,7 @@ export default function BrokenPatternTest({ onFinish }: TestComponentProps) {
     }
     const c = correct + 1
     setCorrect(c)
-    setAnswers((xs) => [...xs, { ms, correct: true, level: pattern.level }])
+    setAnswers((xs) => [...xs, { ms, correct: true }])
     setFound(true)
     signal(true)
     later(FOUND_MS, () => {
@@ -67,7 +66,7 @@ export default function BrokenPatternTest({ onFinish }: TestComponentProps) {
   return (
     <>
       <GameInfo
-        left={<><InfoValue value={(remaining / 1000).toFixed(1)} unit="s left" /><InfoValue label="Level" value={pattern.level} /></>}
+        left={<InfoValue value={(remaining / 1000).toFixed(1)} unit="s left" />}
         middle={<>Click the tile that breaks the pattern{wrongAt !== null && <span className="text-rose-300"> · −{PENALTY_MS / 1000} s</span>}</>}
         right={<InfoValue label="Found" value={correct} />}
         timer={remaining / DURATION_MS}
