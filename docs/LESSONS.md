@@ -136,6 +136,7 @@ Cut after play-testing, because they didn't add enough over existing tests or we
   an arbitrary mapping would turn it into Symbol Code.
 - **Flanker:** the effect is small, errors came from jumping the gun, and it overlapped Stroop and Go / No-Go.
 - **Pattern Groove** (sequence learning): not satisfying to play.
+- **Next in Line** (figure series): cut 2026-12-04; Matrix Puzzles already covers finding rules in figures.
 - **Trail Switch** became the Advent Calendar (same switching idea, a theme that's fun).
 Kept tests measure something no other test does, feel good to play, and give a usable score in 1–2 minutes.
 

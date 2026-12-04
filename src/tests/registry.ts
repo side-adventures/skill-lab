@@ -706,29 +706,6 @@ export const TESTS: TestDefinition[] = [
  */
 export const PROTOTYPES: TestDefinition[] = [
   {
-    id: 'next-in-line',
-    name: 'Next in Line',
-    icon: '➡️',
-    category: 'Thinking',
-    tagline: 'Spot the rule in a row of figures and pick what comes next.',
-    skill: 'pattern recognition',
-    howTo: [
-      'You see 4 figures that change step by step: the hand turns, dots come or go, the shape, the fill or the corner square moves on.',
-      'Click the figure that comes next, or press 1–4.',
-      'You have 2 minutes: answer as many as you can. Every 4 correct answers, more things change at once.',
-    ],
-    scoring: [
-      'Your correct answers minus wrong answers, so guessing does not pay off.',
-    ],
-    durationHint: '2 min',
-    scoreLabel: 'Points (correct − wrong)',
-    higherIsBetter: true,
-    formatScore: (s) => `${s < 0 ? '−' : ''}${Math.abs(s)} pts`,
-    start: 'countdown',
-    layout: 'prompt',
-    Component: lazyTest(() => import('./next-in-line/NextInLineTest')),
-  },
-  {
     id: 'broken-pattern',
     name: 'Broken Pattern',
     icon: '🧱',
