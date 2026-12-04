@@ -60,7 +60,7 @@ function Chip({ on, onPress, children }: { on: boolean; onPress: () => void; chi
 export default function BrokenPatternLabTest({ onFinish }: TestComponentProps) {
   const [setup, setSetup] = useState(load)
   useEffect(() => save(setup), [setup])
-  const specOf = (s: Setup): Spec => ({ ...(s.level === 'custom' ? s.custom : LEVELS[s.level - 1]), edges: !!s.edges })
+  const specOf = (s: Setup): Spec => ({ ...(s.level === 'custom' ? s.custom : LEVELS[s.level - 1]), edges: s.edges !== false })
   const [nextQuadrant] = useState(() => quadrantBag())
   const make = (s: Setup, prev?: Pattern) => makePatternFor(specOf(s), s.level === 'custom' ? 0 : s.level, nextQuadrant(), prev)
   const [pattern, setPattern] = useState<Pattern | undefined>(() => make(setup))
@@ -147,8 +147,8 @@ export default function BrokenPatternLabTest({ onFinish }: TestComponentProps) {
           <div>
             <p className="mb-1 text-zinc-400">Where the break can be</p>
             <div className="flex flex-wrap gap-1">
-              <Chip on={!setup.edges} onPress={() => change((s) => ({ ...s, edges: false }))}>Inside only (as the game)</Chip>
-              <Chip on={!!setup.edges} onPress={() => change((s) => ({ ...s, edges: true }))}>Edges allowed</Chip>
+              <Chip on={setup.edges !== false} onPress={() => change((s) => ({ ...s, edges: true }))}>Edges allowed (as the game)</Chip>
+              <Chip on={setup.edges === false} onPress={() => change((s) => ({ ...s, edges: false }))}>Inside only</Chip>
             </div>
           </div>
           {setup.level === 'custom' && (
